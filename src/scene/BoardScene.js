@@ -1,0 +1,854 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { FEATURES } from '../data/features.js';
+import {
+  createOakWoodTextures,
+  createLinenCardboardBump,
+  createTileFaceTexture,
+  createCenterTrayTexture,
+  createGameBoxCoverTexture,
+} from './textures.js';
+import {
+  createBeveledPlateGeometry,
+  createPawnMesh,
+  createDieMesh,
+  createMeepleMesh,
+  createGameBoxProp,
+} from './geometries.js';
+
+const STEP_X = 1.82;
+const STEP_Z = 1.52;
+const BOARD_H = 0.42;
+const TILE_H = 0.09;
+const TILE_TOP_Y = BOARD_H + TILE_H;
+const DIE_SIZE = 0.68;
+const DIE_REST_Y = BOARD_H + 0.025 + DIE_SIZE / 2;
+
+const FACE_QUATERNIONS = {
+  5: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0)),
+  2: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0)),
+  1: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)),
+  6: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)),
+  3: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)),
+  4: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -Math.PI / 2)),
+};
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function easeOutBack(t) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+}
+
+export class BoardScene {
+  constructor(canvas, callbacks = {}) {
+    this.canvas = canvas;
+    this.onTileChange = callbacks.onTileChange || (() => {});
+    this.onRollStart = callbacks.onRollStart || (() => {});
+    this.onRollResult = callbacks.onRollResult || (() => {});
+    this.onRollComplete = callbacks.onRollComplete || (() => {});
+    this.onReady = callbacks.onReady || (() => {});
+
+    this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.scrollProgress = 0;
+    this.targetScrollProgress = 0;
+    this.isMobile = window.innerWidth < 960;
+
+    this.activeIndex = 0;
+    this.hoveredTileIndex = -1;
+    this.hoveredDie = false;
+    this.isRolling = false;
+    this.isVisible = true;
+    this.disposed = false;
+
+    // Pointer / subtle parallax & drag state
+    this.pointer = new THREE.Vector2(0, 0);
+    this.smoothPointer = new THREE.Vector2(0, 0);
+    this.raycaster = new THREE.Raycaster();
+    this.isDragging = false;
+    this.dragMoved = false;
+    this.dragStart = { x: 0, y: 0 };
+    this.dragOffset = { x: 0, y: 0 };
+    this.targetDragOffset = { x: 0, y: 0 };
+
+    // Animation state
+    this.clock = new THREE.Clock();
+    this.elapsed = 0;
+    this.introDrop = this.reducedMotion ? 1 : 0;
+    this.pawnAnim = null;
+    this.pawnQueue = [];
+    this.dieAnim = null;
+    this.ripples = [];
+
+    // Scene objects
+    this.tileMeshes = [];
+    this.tileGroups = [];
+    this.tilePositions = [];
+
+    this._initRenderer();
+    this._initScene();
+    this._initLights();
+    this._buildTabletop();
+    this._buildBoard();
+    this._buildProps();
+    this._bindEvents();
+
+    this._positionPawnAtTile(0);
+    this._resize();
+    this.onReady();
+    this._animate();
+  }
+
+  _initRenderer() {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 0.96;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+  }
+
+  _initScene() {
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#F5EDE0');
+    this.scene.fog = new THREE.Fog('#F5EDE0', 17.5, 34);
+
+    this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 65);
+    this.cameraTarget = new THREE.Vector3(-2.35, 0.2, 0.1);
+
+    // Subtle procedural studio environment for rich PBR reflections on clearcoat pawn & die
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.34;
+    pmrem.dispose();
+  }
+
+  _initLights() {
+    // Warm sunlit sky + oak wood bounce
+    const hemi = new THREE.HemisphereLight('#FFFDF7', '#C9A277', 0.64);
+    hemi.position.set(0, 12, 0);
+    this.scene.add(hemi);
+
+    // Main warm living-room window sunlight
+    const keyLight = new THREE.DirectionalLight('#FFF0D6', 1.48);
+    keyLight.position.set(-7.5, 13.5, 7.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const d = 9.2;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0004;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.radius = 2.8;
+    this.scene.add(keyLight);
+
+    // Gentle cool fill light to enrich shadows without muddying colors
+    const fillLight = new THREE.DirectionalLight('#C8D4FF', 0.36);
+    fillLight.position.set(8, 6, -6);
+    this.scene.add(fillLight);
+
+    // Warm rim light behind the board to catch bevels & pawn silhouette
+    const rimLight = new THREE.DirectionalLight('#FFE2BD', 0.32);
+    rimLight.position.set(2, 5.5, -9);
+    this.scene.add(rimLight);
+  }
+
+  _buildTabletop() {
+    const { map, bumpMap } = createOakWoodTextures();
+    const tableGeom = new THREE.PlaneGeometry(52, 52);
+    const tableMat = new THREE.MeshStandardMaterial({
+      map,
+      bumpMap,
+      bumpScale: 0.022,
+      roughness: 0.78,
+      metalness: 0.02,
+    });
+    const table = new THREE.Mesh(tableGeom, tableMat);
+    table.rotation.x = -Math.PI / 2;
+    table.position.y = 0;
+    table.receiveShadow = true;
+    this.scene.add(table);
+  }
+
+  _buildBoard() {
+    this.boardGroup = new THREE.Group();
+    this.scene.add(this.boardGroup);
+
+    const linenBump = createLinenCardboardBump();
+
+    // 1. Thick deep-navy outer board casing (#23245C) matching marque.svg
+    const baseGeom = createBeveledPlateGeometry(6.24, 5.34, BOARD_H, 0.56, 0.06, 0.045);
+    const baseMat = new THREE.MeshPhysicalMaterial({
+      color: '#23245C',
+      roughness: 0.44,
+      metalness: 0.06,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.4,
+    });
+    const baseMesh = new THREE.Mesh(baseGeom, baseMat);
+    baseMesh.castShadow = true;
+    baseMesh.receiveShadow = true;
+    this.boardGroup.add(baseMesh);
+
+    // 2. Matte porcelain-white top board plate (#EEF0F6) with subtle linen finish
+    const topGeom = createBeveledPlateGeometry(6.02, 5.12, 0.09, 0.48, 0.035, 0.025);
+    const topMat = new THREE.MeshStandardMaterial({
+      color: '#F2F4F9',
+      bumpMap: linenBump,
+      bumpScale: 0.006,
+      roughness: 0.74,
+      metalness: 0.01,
+    });
+    const topMesh = new THREE.Mesh(topGeom, topMat);
+    topMesh.position.y = BOARD_H - 0.055;
+    topMesh.castShadow = true;
+    topMesh.receiveShadow = true;
+    this.boardGroup.add(topMesh);
+
+    // 3. Center recessed dice tray (col 0, row 0)
+    const trayTex = createCenterTrayTexture();
+    const trayGeom = createBeveledPlateGeometry(1.56, 1.26, 0.032, 0.24, 0.018, 0.012);
+    const trayMat = new THREE.MeshStandardMaterial({
+      color: '#E4E7F1',
+      roughness: 0.88,
+      metalness: 0.0,
+    });
+    const trayMesh = new THREE.Mesh(trayGeom, trayMat);
+    trayMesh.position.y = BOARD_H + 0.008;
+    trayMesh.receiveShadow = true;
+    this.boardGroup.add(trayMesh);
+
+    const trayDecal = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.46, 1.16),
+      new THREE.MeshBasicMaterial({ map: trayTex, transparent: true, opacity: 0.95 })
+    );
+    trayDecal.rotation.x = -Math.PI / 2;
+    trayDecal.position.y = BOARD_H + 0.042;
+    this.boardGroup.add(trayDecal);
+
+    // 4. The 8 colored rounded tiles around the perimeter
+    const tileGeom = createBeveledPlateGeometry(1.52, 1.22, TILE_H, 0.24, 0.03, 0.024);
+    const richTileColors = {
+      coral: '#F14B53',
+      mustard: '#F6BA28',
+      teal: '#1DB197',
+      blue: '#2E5FD4',
+    };
+
+    FEATURES.forEach((feature, index) => {
+      const tileGroup = new THREE.Group();
+      const x = feature.tilePos.col * STEP_X;
+      const z = feature.tilePos.row * STEP_Z;
+      tileGroup.position.set(x, BOARD_H + 0.01, z);
+
+      const tileMat = new THREE.MeshPhysicalMaterial({
+        color: richTileColors[feature.colorKey] || feature.hex,
+        bumpMap: linenBump,
+        bumpScale: 0.005,
+        roughness: 0.44,
+        metalness: 0.01,
+        clearcoat: 0.16,
+        clearcoatRoughness: 0.34,
+      });
+
+      const tileMesh = new THREE.Mesh(tileGeom, tileMat);
+      tileMesh.castShadow = true;
+      tileMesh.receiveShadow = true;
+      tileMesh.userData = { type: 'tile', index };
+      tileGroup.add(tileMesh);
+
+      // Silk-screened icon & step number decal
+      const faceTex = createTileFaceTexture({
+        icon: feature.icon,
+        step: feature.step,
+        inkHex: feature.inkHex,
+      });
+      const decalMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.38, 1.08),
+        new THREE.MeshBasicMaterial({
+          map: faceTex,
+          transparent: true,
+          depthWrite: false,
+        })
+      );
+      decalMesh.rotation.x = -Math.PI / 2;
+      decalMesh.position.y = TILE_H + 0.003;
+      decalMesh.userData = { type: 'tile', index };
+      tileGroup.add(decalMesh);
+
+      this.boardGroup.add(tileGroup);
+      this.tileGroups.push(tileGroup);
+      this.tileMeshes.push(tileMesh, decalMesh);
+      this.tilePositions.push(new THREE.Vector3(x, TILE_TOP_Y + 0.01, z));
+    });
+
+    // 5. Active tile highlight ring
+    const ringGeom = new THREE.RingGeometry(0.45, 0.53, 40);
+    ringGeom.rotateX(-Math.PI / 2);
+    this.activeRingMat = new THREE.MeshBasicMaterial({
+      color: '#FFFFFF',
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+    });
+    this.activeRing = new THREE.Mesh(ringGeom, this.activeRingMat);
+    this.activeRing.position.y = TILE_TOP_Y + 0.018;
+    this.boardGroup.add(this.activeRing);
+
+    // 6. Signature Violet Pawn
+    this.pawn = createPawnMesh();
+    this.boardGroup.add(this.pawn);
+
+    // 7. Interactive 3D Die in the center tray
+    this.die = createDieMesh(DIE_SIZE);
+    this.die.position.set(0, DIE_REST_Y, 0);
+    this.die.quaternion.copy(FACE_QUATERNIONS[5]);
+    this.die.rotateY(0.28);
+    this.die.traverse((child) => {
+      if (child.isMesh) {
+        child.userData = { type: 'die' };
+      }
+    });
+    this.boardGroup.add(this.die);
+  }
+
+  _buildProps() {
+    this.propsGroup = new THREE.Group();
+    this.scene.add(this.propsGroup);
+
+    // 1. Two neatly stacked modern board-game boxes framing the back-right of the table
+    const box1Cover = createGameBoxCoverTexture('#187461', '#F7BC2E', '#FBF6EC');
+    const box1 = createGameBoxProp(2.45, 2.45, 0.68, '#135E4E', box1Cover);
+    box1.position.set(4.55, 0, -2.95);
+    box1.rotation.y = -0.34;
+    this.propsGroup.add(box1);
+
+    const box2Cover = createGameBoxCoverTexture('#D6424A', '#23245C', '#F7BC2E');
+    const box2 = createGameBoxProp(1.95, 1.75, 0.52, '#BA363E', box2Cover);
+    box2.position.set(4.48, 0.68, -2.98);
+    box2.rotation.y = -0.14;
+    this.propsGroup.add(box2);
+
+    // 2. Classic wooden meeples framing the top & right edges of the board
+    const meepleMustard = createMeepleMesh('#EDA924');
+    meepleMustard.position.set(3.92, 0, 1.82);
+    meepleMustard.rotation.y = -0.58;
+    this.propsGroup.add(meepleMustard);
+
+    const meepleTeal = createMeepleMesh('#1FA38B');
+    meepleTeal.position.set(4.32, 0.095, 2.32);
+    meepleTeal.rotation.x = Math.PI / 2;
+    meepleTeal.rotation.z = 0.65;
+    this.propsGroup.add(meepleTeal);
+
+    const meepleCoral = createMeepleMesh('#E54952');
+    meepleCoral.position.set(-2.35, 0, -3.55);
+    meepleCoral.rotation.y = 0.62;
+    this.propsGroup.add(meepleCoral);
+
+    // 3. Small stack of wooden scoring tokens tucked neatly near back-center-left
+    const tokenColors = ['#2E5FD4', '#F6BA28', '#F14B53'];
+    const tokenGeom = new THREE.CylinderGeometry(0.26, 0.26, 0.11, 32);
+    tokenColors.forEach((col, i) => {
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.48 });
+      const token = new THREE.Mesh(tokenGeom, mat);
+      token.position.set(-1.35 + (i === 2 ? 0.04 : 0), 0.055 + i * 0.112, -3.65 - (i === 1 ? 0.03 : 0));
+      token.castShadow = true;
+      token.receiveShadow = true;
+      this.propsGroup.add(token);
+    });
+
+    const looseToken = new THREE.Mesh(
+      tokenGeom,
+      new THREE.MeshStandardMaterial({ color: '#1DB197', roughness: 0.48 })
+    );
+    looseToken.position.set(3.25, 0.055, 2.55);
+    looseToken.castShadow = true;
+    looseToken.receiveShadow = true;
+    this.propsGroup.add(looseToken);
+  }
+
+  _bindEvents() {
+    this._onResize = () => this._resize();
+    this._onPointerMove = (e) => this._handlePointerMove(e);
+    this._onPointerDown = (e) => this._handlePointerDown(e);
+    this._onPointerUp = (e) => this._handlePointerUp(e);
+    this._onPointerLeave = () => {
+      this.hoveredTileIndex = -1;
+      this.hoveredDie = false;
+      this.isDragging = false;
+      this.targetDragOffset.x = 0;
+      this.targetDragOffset.y = 0;
+      this.canvas.style.cursor = 'grab';
+    };
+
+    window.addEventListener('resize', this._onResize, { passive: true });
+    this.canvas.addEventListener('pointermove', this._onPointerMove);
+    this.canvas.addEventListener('pointerdown', this._onPointerDown);
+    window.addEventListener('pointerup', this._onPointerUp);
+    this.canvas.addEventListener('pointerleave', this._onPointerLeave);
+
+    if ('IntersectionObserver' in window) {
+      this._io = new IntersectionObserver(
+        (entries) => {
+          this.isVisible = entries[0]?.isIntersecting ?? true;
+          if (this.isVisible) {
+            this.clock.getDelta();
+          }
+        },
+        { threshold: 0.02 }
+      );
+      this._io.observe(this.canvas);
+    }
+  }
+
+  _resize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    this.isMobile = window.innerWidth < 960;
+
+    this.camera.aspect = width / height;
+    this.camera.fov = this.isMobile ? 39 : 33;
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(width, height, false);
+  }
+
+  _updatePointerCoords(e) {
+    const rect = this.canvas.getBoundingClientRect();
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  }
+
+  _raycast() {
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const dieHits = this.raycaster.intersectObject(this.die, true);
+    if (dieHits.length > 0) {
+      return { type: 'die' };
+    }
+    const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
+    if (tileHits.length > 0) {
+      return { type: 'tile', index: tileHits[0].object.userData.index };
+    }
+    return null;
+  }
+
+  _handlePointerMove(e) {
+    this._updatePointerCoords(e);
+
+    if (this.isDragging) {
+      const dx = e.clientX - this.dragStart.x;
+      const dy = e.clientY - this.dragStart.y;
+      if (Math.hypot(dx, dy) > 5) {
+        this.dragMoved = true;
+      }
+      this.targetDragOffset.x = THREE.MathUtils.clamp(dx * 0.0024, -0.35, 0.35);
+      this.targetDragOffset.y = THREE.MathUtils.clamp(dy * 0.0018, -0.18, 0.22);
+      this.canvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    const hit = this._raycast();
+    if (hit?.type === 'die') {
+      this.hoveredDie = true;
+      this.hoveredTileIndex = -1;
+      this.canvas.style.cursor = 'pointer';
+    } else if (hit?.type === 'tile') {
+      this.hoveredDie = false;
+      this.hoveredTileIndex = hit.index;
+      this.canvas.style.cursor = 'pointer';
+    } else {
+      this.hoveredDie = false;
+      this.hoveredTileIndex = -1;
+      this.canvas.style.cursor = 'grab';
+    }
+  }
+
+  _handlePointerDown(e) {
+    this._updatePointerCoords(e);
+    this.isDragging = true;
+    this.dragMoved = false;
+    this.dragStart.x = e.clientX;
+    this.dragStart.y = e.clientY;
+  }
+
+  _handlePointerUp(e) {
+    if (!this.isDragging) return;
+    this.isDragging = false;
+    this.targetDragOffset.x = 0;
+    this.targetDragOffset.y = 0;
+
+    if (!this.dragMoved) {
+      this._updatePointerCoords(e);
+      const hit = this._raycast();
+      if (hit?.type === 'die') {
+        this.rollDie();
+      } else if (hit?.type === 'tile') {
+        this.jumpToTile(hit.index);
+      }
+    }
+    this.canvas.style.cursor = this.hoveredDie || this.hoveredTileIndex >= 0 ? 'pointer' : 'grab';
+  }
+
+  /**
+   * Sets normalized scroll progress [0..1] for the sticky hero->explorer transition.
+   */
+  setScrollProgress(p) {
+    this.targetScrollProgress = THREE.MathUtils.clamp(p, 0, 1);
+  }
+
+  /**
+   * Immediately hops the pawn onto a chosen tile index (0..7).
+   */
+  jumpToTile(targetIndex) {
+    if (this.isRolling) return;
+    const idx = ((targetIndex % FEATURES.length) + FEATURES.length) % FEATURES.length;
+    if (idx === this.activeIndex && !this.pawnAnim) return;
+
+    this.pawnQueue = [];
+    this._startPawnHop(this.activeIndex, idx, 0.44, 1.35, () => {
+      this.activeIndex = idx;
+      this._spawnRipple(idx);
+      this.onTileChange(idx, false);
+    });
+  }
+
+  /**
+   * Rolls the 3D die and advances the pawn step by step.
+   */
+  rollDie() {
+    if (this.isRolling) return;
+    this.isRolling = true;
+    this.pawnQueue = [];
+
+    const rolled = 1 + Math.floor(Math.random() * 6);
+    this.onRollStart(rolled);
+
+    // Random slight lateral drift inside the dice tray
+    const endX = (Math.random() - 0.5) * 0.24;
+    const endZ = (Math.random() - 0.5) * 0.2;
+    const yaw = (Math.random() - 0.5) * 1.1;
+
+    const targetQuat = new THREE.Quaternion()
+      .setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+      .multiply(FACE_QUATERNIONS[rolled]);
+
+    const startQuat = this.die.quaternion.clone();
+    const spinAxis = new THREE.Vector3(
+      0.7 + Math.random() * 0.6,
+      0.4 + Math.random() * 0.5,
+      0.5 + Math.random() * 0.6
+    ).normalize();
+
+    this.dieAnim = {
+      elapsed: 0,
+      duration: this.reducedMotion ? 0.25 : 0.92,
+      startPos: this.die.position.clone(),
+      endPos: new THREE.Vector3(endX, DIE_REST_Y, endZ),
+      startQuat,
+      targetQuat,
+      spinAxis,
+      spinTotal: Math.PI * (4 + Math.floor(Math.random() * 2) * 2),
+      rolled,
+    };
+  }
+
+  _queuePawnSteps(steps) {
+    let cursor = this.activeIndex;
+    for (let i = 0; i < steps; i++) {
+      const next = (cursor + 1) % FEATURES.length;
+      this.pawnQueue.push({ from: cursor, to: next, isLast: i === steps - 1 });
+      cursor = next;
+    }
+    this._processNextPawnStep();
+  }
+
+  _processNextPawnStep() {
+    if (this.pawnQueue.length === 0) return;
+    const step = this.pawnQueue.shift();
+    const duration = this.reducedMotion ? 0.14 : 0.28;
+
+    this._startPawnHop(step.from, step.to, duration, 0.92, () => {
+      this.activeIndex = step.to;
+      this._spawnRipple(step.to);
+      this.onTileChange(step.to, !step.isLast);
+
+      if (step.isLast) {
+        this.isRolling = false;
+        this.onRollComplete(step.to);
+      } else {
+        setTimeout(() => this._processNextPawnStep(), 40);
+      }
+    });
+  }
+
+  _startPawnHop(fromIdx, toIdx, duration, arcHeight, onComplete) {
+    this.pawnAnim = {
+      from: this.tilePositions[fromIdx].clone(),
+      to: this.tilePositions[toIdx].clone(),
+      elapsed: 0,
+      duration,
+      arcHeight,
+      onComplete,
+    };
+  }
+
+  _positionPawnAtTile(idx) {
+    const p = this.tilePositions[idx];
+    this.pawn.position.set(p.x, p.y, p.z);
+    this.activeRing.position.set(p.x, p.y + 0.015, p.z);
+  }
+
+  _spawnRipple(idx) {
+    if (this.reducedMotion) return;
+    const p = this.tilePositions[idx];
+    const geom = new THREE.RingGeometry(0.24, 0.31, 36);
+    geom.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: FEATURES[idx].inkHex === '#FFFFFF' ? '#FFFFFF' : '#23245C',
+      transparent: true,
+      opacity: 0.7,
+      depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.set(p.x, p.y + 0.025, p.z);
+    this.boardGroup.add(mesh);
+    this.ripples.push({ mesh, age: 0, duration: 0.55 });
+  }
+
+  _updateDie(dt) {
+    if (this.dieAnim) {
+      const a = this.dieAnim;
+      a.elapsed += dt;
+      const t = Math.min(a.elapsed / a.duration, 1);
+
+      // Horizontal slide with smooth ease
+      const horizT = easeOutCubic(t);
+      const x = THREE.MathUtils.lerp(a.startPos.x, a.endPos.x, horizT);
+      const z = THREE.MathUtils.lerp(a.startPos.z, a.endPos.z, horizT);
+
+      // Realistic 3-bounce vertical trajectory
+      let hopY = 0;
+      if (t < 0.58) {
+        const u = t / 0.58;
+        hopY = Math.sin(Math.PI * u) * 2.15;
+      } else if (t < 0.82) {
+        const u = (t - 0.58) / 0.24;
+        hopY = Math.sin(Math.PI * u) * 0.56;
+      } else {
+        const u = (t - 0.82) / 0.18;
+        hopY = Math.sin(Math.PI * u) * 0.16;
+      }
+      this.die.position.set(x, DIE_REST_Y + hopY, z);
+
+      // Rotation: energetic spin decaying cleanly into exact target face quaternion
+      const blend = easeOutCubic(Math.min(t * 1.15, 1));
+      const baseQ = new THREE.Quaternion().slerpQuaternions(a.startQuat, a.targetQuat, blend);
+      const spinRemaining = (1 - easeOutCubic(t)) * a.spinTotal;
+      const spinQ = new THREE.Quaternion().setFromAxisAngle(a.spinAxis, spinRemaining);
+      this.die.quaternion.copy(spinQ).multiply(baseQ);
+
+      if (t >= 1) {
+        this.die.position.copy(a.endPos);
+        this.die.quaternion.copy(a.targetQuat);
+        const rolled = a.rolled;
+        this.dieAnim = null;
+        this.onRollResult(rolled);
+        this._queuePawnSteps(rolled);
+      }
+      return;
+    }
+
+    // Subtle hover lift inviting the user to click the 3D die
+    const targetY = DIE_REST_Y + (this.hoveredDie ? 0.08 : 0);
+    this.die.position.y = THREE.MathUtils.lerp(this.die.position.y, targetY, Math.min(1, dt * 10));
+  }
+
+  _updatePawn(dt) {
+    // Snappy intro drop onto the starting coral tile
+    if (this.introDrop < 1) {
+      this.introDrop = Math.min(1, this.introDrop + dt * 2.1);
+      const dropEase = easeOutBack(this.introDrop);
+      const p = this.tilePositions[this.activeIndex];
+      const yOffset = Math.max(0, (1 - this.introDrop) * (1 - this.introDrop) * 1.45);
+      this.pawn.position.set(p.x, p.y + yOffset, p.z);
+      const scalePop = 0.88 + 0.12 * Math.min(dropEase, 1.04);
+      this.pawn.scale.set(scalePop, scalePop, scalePop);
+      return;
+    }
+
+    if (this.pawnAnim) {
+      const a = this.pawnAnim;
+      a.elapsed += dt;
+      const t = Math.min(a.elapsed / a.duration, 1);
+      const smoothT = easeInOutCubic(t);
+
+      const x = THREE.MathUtils.lerp(a.from.x, a.to.x, smoothT);
+      const z = THREE.MathUtils.lerp(a.from.z, a.to.z, smoothT);
+      const lift = Math.sin(Math.PI * t) * a.arcHeight;
+      const baseY = THREE.MathUtils.lerp(a.from.y, a.to.y, smoothT);
+
+      this.pawn.position.set(x, baseY + lift, z);
+
+      // Lively squash-and-stretch on takeoff, mid-air stretch, landing squash
+      let sy = 1;
+      if (t < 0.16) {
+        sy = 1 - Math.sin((t / 0.16) * Math.PI) * 0.14;
+      } else if (t > 0.82) {
+        sy = 1 - Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.16;
+      } else {
+        sy = 1 + Math.sin(Math.PI * t) * 0.12;
+      }
+      const sxz = 1 / Math.sqrt(sy);
+      this.pawn.scale.set(sxz, sy, sxz);
+
+      // Slight joyful lean in direction of jump
+      const dirX = a.to.x - a.from.x;
+      const dirZ = a.to.z - a.from.z;
+      const tilt = Math.sin(Math.PI * t) * 0.16;
+      this.pawn.rotation.z = -Math.sign(dirX) * tilt * (Math.abs(dirX) > 0.1 ? 1 : 0);
+      this.pawn.rotation.x = Math.sign(dirZ) * tilt * (Math.abs(dirZ) > 0.1 ? 1 : 0);
+
+      if (t >= 1) {
+        this.pawn.position.copy(a.to);
+        this.pawn.scale.set(1, 1, 1);
+        this.pawn.rotation.set(0, 0, 0);
+        const cb = a.onComplete;
+        this.pawnAnim = null;
+        cb();
+      }
+      return;
+    }
+
+    // Gentle settle on active tile + breathing pulse for active ring
+    const activeTileY = this.tileGroups[this.activeIndex].position.y + TILE_H;
+    const p = this.tilePositions[this.activeIndex];
+    this.pawn.position.set(p.x, activeTileY, p.z);
+    this.pawn.scale.set(1, 1, 1);
+
+    this.activeRing.position.set(p.x, activeTileY + 0.015, p.z);
+    const pulse = this.reducedMotion ? 1 : 1 + Math.sin(this.elapsed * 3.1) * 0.05;
+    this.activeRing.scale.set(pulse, pulse, 1);
+    this.activeRingMat.color.set(
+      FEATURES[this.activeIndex].inkHex === '#FFFFFF' ? '#FFFFFF' : '#23245C'
+    );
+  }
+
+  _updateTilesAndRipples(dt) {
+    this.tileGroups.forEach((group, idx) => {
+      let targetY = BOARD_H + 0.01;
+      if (idx === this.hoveredTileIndex) {
+        targetY = BOARD_H + 0.075;
+      } else if (idx === this.activeIndex) {
+        targetY = BOARD_H + 0.045;
+      }
+      group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, Math.min(1, dt * 11));
+    });
+
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const r = this.ripples[i];
+      r.age += dt;
+      const t = Math.min(r.age / r.duration, 1);
+      const scale = 1 + easeOutCubic(t) * 1.45;
+      r.mesh.scale.set(scale, scale, 1);
+      r.mesh.material.opacity = (1 - t) * 0.65;
+      if (t >= 1) {
+        this.boardGroup.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mesh.material.dispose();
+        this.ripples.splice(i, 1);
+      }
+    }
+  }
+
+  _updateCamera(dt) {
+    const smoothRate = Math.min(1, dt * 6.5);
+    this.scrollProgress = THREE.MathUtils.lerp(this.scrollProgress, this.targetScrollProgress, smoothRate);
+    this.smoothPointer.lerp(this.pointer, Math.min(1, dt * 4));
+    this.dragOffset.x = THREE.MathUtils.lerp(this.dragOffset.x, this.targetDragOffset.x, smoothRate);
+    this.dragOffset.y = THREE.MathUtils.lerp(this.dragOffset.y, this.targetDragOffset.y, smoothRate);
+
+    const e = easeInOutCubic(this.scrollProgress);
+    const px = this.reducedMotion ? 0 : this.smoothPointer.x * 0.22;
+    const py = this.reducedMotion ? 0 : this.smoothPointer.y * 0.14;
+
+    if (this.isMobile) {
+      // Mobile: full board comfortably framed with breathing room for all 8 tiles + pawn
+      this.boardGroup.rotation.y = 0.22 + this.dragOffset.x * 0.8;
+      this.camera.position.set(
+        0.15 + px * 0.5 - this.dragOffset.x * 2.5,
+        8.85 + this.dragOffset.y * 2.0,
+        8.65 - this.dragOffset.y * 1.5
+      );
+      this.cameraTarget.set(0, 0.22, 0.15);
+      this.camera.lookAt(this.cameraTarget);
+      return;
+    }
+
+    // Desktop:
+    // Scroll = 0 (Hero): iconic 3/4 logo-inspired angle, full board cleanly right of hero copy
+    // Scroll = 1 (Explorer): elevated clear tabletop angle, full board right beside Feature Card
+    const rotY = THREE.MathUtils.lerp(0.34, 0.12, e) + this.dragOffset.x * 0.65;
+    this.boardGroup.rotation.y = rotY;
+
+    const camX = THREE.MathUtils.lerp(-2.55, -2.05, e) + px - this.dragOffset.x * 2.6;
+    const camY = THREE.MathUtils.lerp(7.15, 8.75, e) - py + this.dragOffset.y * 2.2;
+    const camZ = THREE.MathUtils.lerp(11.15, 8.15, e);
+
+    const targetX = THREE.MathUtils.lerp(-2.25, -1.95, e);
+    const targetY = THREE.MathUtils.lerp(0.28, 0.22, e);
+    const targetZ = THREE.MathUtils.lerp(0.18, 0.15, e);
+
+    this.camera.position.set(camX, camY, camZ);
+    this.cameraTarget.set(targetX, targetY, targetZ);
+    this.camera.lookAt(this.cameraTarget);
+  }
+
+  _animate() {
+    if (this.disposed) return;
+    requestAnimationFrame(() => this._animate());
+
+    if (!this.isVisible) return;
+
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    this.elapsed += dt;
+
+    this._updateCamera(dt);
+    this._updateTilesAndRipples(dt);
+    this._updateDie(dt);
+    this._updatePawn(dt);
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  dispose() {
+    this.disposed = true;
+    window.removeEventListener('resize', this._onResize);
+    window.removeEventListener('pointerup', this._onPointerUp);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
+    this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
+    if (this._io) this._io.disconnect();
+    if (this.envRT) this.envRT.dispose();
+    this.renderer.dispose();
+  }
+}
