@@ -326,10 +326,32 @@ export function createGameBoxProp(width, depth, height, sideHex, coverTexture) {
     new THREE.BoxGeometry(width, height * 0.72, depth),
     lidMaterials
   );
-  lidMesh.position.y = height * 0.64;
+  const lidRestY = height * 0.64;
+  lidMesh.position.y = lidRestY;
   lidMesh.castShadow = true;
   lidMesh.receiveShadow = true;
   group.add(lidMesh);
 
+  // Hidden miniature wooden resource cubes tucked inside the box base (visible when lid peeks open!)
+  const cubeGeom = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+  const cubeSpecs = [
+    { color: '#F6BA28', x: -0.35, z: 0.22, ry: 0.3 },
+    { color: '#1DB197', x: 0.18, z: -0.15, ry: -0.4 },
+    { color: '#2E5FD4', x: -0.05, z: 0.34, ry: 0.7 },
+    { color: '#F14B53', x: 0.38, z: 0.24, ry: 0.15 },
+  ];
+  cubeSpecs.forEach((c) => {
+    const cube = new THREE.Mesh(
+      cubeGeom,
+      new THREE.MeshStandardMaterial({ color: c.color, roughness: 0.8, metalness: 0.0 })
+    );
+    cube.position.set(c.x, height * 0.45 + 0.09, c.z);
+    cube.rotation.y = c.ry;
+    cube.castShadow = true;
+    cube.receiveShadow = true;
+    group.add(cube);
+  });
+
+  group.userData = { lidMesh, lidRestY };
   return group;
 }

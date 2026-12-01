@@ -67,6 +67,7 @@ export class BoardScene {
     this.hoveredTileIndex = -1;
     this.hoveredDie = false;
     this.hoveredPawn = false;
+    this.hoveredPropId = null;
     this.isRolling = false;
     this.isVisible = true;
     this.disposed = false;
@@ -75,16 +76,17 @@ export class BoardScene {
     this.pointer = new THREE.Vector2(0, 0);
     this.smoothPointer = new THREE.Vector2(0, 0);
     this.raycaster = new THREE.Raycaster();
-    this.dragMode = null; // null | 'camera' | 'pawn' | 'die'
+    this.dragMode = null; // null | 'camera' | 'pawn' | 'die' | 'prop'
     this.activePointerId = null;
     this.dragMoved = false;
     this.dragStart = { x: 0, y: 0 };
     this.dragOffset = { x: 0, y: 0 };
     this.targetDragOffset = { x: 0, y: 0 };
 
-    // Piece drag helpers (board-local coordinates)
+    // Piece drag helpers (board-local for pawn/die, world-space for tabletop props)
     this._dragPlanePawn = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TILE_TOP_Y + 0.62));
     this._dragPlaneDie = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(DIE_REST_Y + 0.56));
+    this._dragPlaneProp = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.76);
     this.dragTargetTileIndex = -1;
     this.pawnGrabOffset = new THREE.Vector2(0, 0);
     this.pawnDragTarget = new THREE.Vector3();
@@ -92,6 +94,12 @@ export class BoardScene {
     this.dieGrabOffset = new THREE.Vector2(0, 0);
     this.dieDragTarget = new THREE.Vector3();
     this.dieDragTrail = [];
+
+    this.activeProp = null;
+    this.propGrabOffset = new THREE.Vector2(0, 0);
+    this.propDragTarget = new THREE.Vector3();
+    this.propDragVel = new THREE.Vector2(0, 0);
+    this.propDragTrail = [];
 
     // Animation state
     this.clock = new THREE.Clock();
@@ -106,6 +114,8 @@ export class BoardScene {
     this.tileMeshes = [];
     this.tileGroups = [];
     this.tilePositions = [];
+    this.propItems = [];
+    this.propMeshes = [];
 
     this._initRenderer();
     this._initScene();
@@ -342,6 +352,36 @@ export class BoardScene {
     this.boardGroup.add(this.die);
   }
 
+  _registerProp(id, kind, mesh, extra = {}) {
+    const item = {
+      id,
+      kind,
+      mesh,
+      restY: mesh.position.y,
+      baseRotX: mesh.rotation.x,
+      baseRotY: mesh.rotation.y,
+      baseRotZ: mesh.rotation.z,
+      isFallen: Boolean(extra.isFallen),
+      isOpen: false,
+      halfH: extra.halfH || 0,
+      vel: new THREE.Vector2(0, 0),
+      anim: null,
+      ...extra,
+    };
+    this.propItems.push(item);
+    mesh.traverse((child) => {
+      if (child.isMesh) {
+        child.userData = { type: 'prop', propId: id };
+        this.propMeshes.push(child);
+      }
+    });
+    return item;
+  }
+
+  _getPropById(id) {
+    return this.propItems.find((p) => p.id === id) || null;
+  }
+
   _buildProps() {
     this.propsGroup = new THREE.Group();
     this.scene.add(this.propsGroup);
@@ -352,29 +392,34 @@ export class BoardScene {
     box1.position.set(4.55, 0, -2.95);
     box1.rotation.y = -0.34;
     this.propsGroup.add(box1);
+    this._registerProp('box-bottom', 'box', box1, { isTopBox: false });
 
     const box2Cover = createGameBoxCoverTexture('#D6424A', '#23245C', '#F7BC2E');
     const box2 = createGameBoxProp(1.95, 1.75, 0.52, '#BA363E', box2Cover);
     box2.position.set(4.48, 0.68, -2.98);
     box2.rotation.y = -0.14;
     this.propsGroup.add(box2);
+    this._registerProp('box-top', 'box', box2, { isTopBox: true });
 
     // 2. Classic wooden meeples framing the top & right edges of the board
     const meepleMustard = createMeepleMesh('#EDA924');
     meepleMustard.position.set(3.92, 0, 1.82);
     meepleMustard.rotation.y = -0.58;
     this.propsGroup.add(meepleMustard);
+    this._registerProp('meeple-mustard', 'meeple', meepleMustard);
 
     const meepleTeal = createMeepleMesh('#1FA38B');
     meepleTeal.position.set(4.32, 0.095, 2.32);
     meepleTeal.rotation.x = Math.PI / 2;
     meepleTeal.rotation.z = 0.65;
     this.propsGroup.add(meepleTeal);
+    this._registerProp('meeple-teal', 'meeple', meepleTeal, { isFallen: true });
 
     const meepleCoral = createMeepleMesh('#E54952');
     meepleCoral.position.set(-2.35, 0, -3.55);
     meepleCoral.rotation.y = 0.62;
     this.propsGroup.add(meepleCoral);
+    this._registerProp('meeple-coral', 'meeple', meepleCoral);
 
     // 3. Small stack of matte painted wooden scoring tokens tucked neatly near back-center-left
     const tokenColors = ['#2E5FD4', '#F6BA28', '#F14B53'];
@@ -386,6 +431,7 @@ export class BoardScene {
       token.castShadow = true;
       token.receiveShadow = true;
       this.propsGroup.add(token);
+      this._registerProp(`token-${i}`, 'token', token, { halfH: 0.055 });
     });
 
     const looseToken = new THREE.Mesh(
@@ -396,6 +442,7 @@ export class BoardScene {
     looseToken.castShadow = true;
     looseToken.receiveShadow = true;
     this.propsGroup.add(looseToken);
+    this._registerProp('token-loose', 'token', looseToken, { halfH: 0.055 });
   }
 
   _bindEvents() {
@@ -404,10 +451,11 @@ export class BoardScene {
     this._onPointerDown = (e) => this._handlePointerDown(e);
     this._onPointerUp = (e) => this._handlePointerUp(e);
     this._onPointerLeave = () => {
-      if (this.dragMode === 'pawn' || this.dragMode === 'die') return;
+      if (this.dragMode === 'pawn' || this.dragMode === 'die' || this.dragMode === 'prop') return;
       this.hoveredTileIndex = -1;
       this.hoveredDie = false;
       this.hoveredPawn = false;
+      this.hoveredPropId = null;
       this.dragMode = null;
       this.targetDragOffset.x = 0;
       this.targetDragOffset.y = 0;
@@ -453,11 +501,71 @@ export class BoardScene {
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
-  _pointerToBoardLocal(plane) {
+  _pointerToWorldPlane(plane) {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const worldPt = new THREE.Vector3();
     if (!this.raycaster.ray.intersectPlane(plane, worldPt)) return null;
+    return worldPt;
+  }
+
+  _pointerToBoardLocal(plane) {
+    const worldPt = this._pointerToWorldPlane(plane);
+    if (!worldPt) return null;
     return this.boardGroup.worldToLocal(worldPt);
+  }
+
+  _getSurfaceYForProp(item, worldX, worldZ) {
+    // Check if dropped over the game board footprint
+    const localPt = this.boardGroup.worldToLocal(new THREE.Vector3(worldX, 0, worldZ));
+    let surfaceY = 0;
+    if (Math.abs(localPt.x) <= 2.95 && Math.abs(localPt.z) <= 2.5) {
+      if (Math.abs(localPt.x) <= 0.78 && Math.abs(localPt.z) <= 0.64) {
+        surfaceY = BOARD_H + 0.04;
+      } else {
+        surfaceY = TILE_TOP_Y + 0.01;
+      }
+    }
+
+    // For tokens: stack cleanly onto any nearby resting token
+    if (item.kind === 'token') {
+      let topY = surfaceY;
+      for (const other of this.propItems) {
+        if (other.id === item.id || other.kind !== 'token') continue;
+        const d = Math.hypot(worldX - other.mesh.position.x, worldZ - other.mesh.position.z);
+        if (d < 0.42) {
+          topY = Math.max(topY, other.restY + other.halfH);
+        }
+      }
+      return topY + item.halfH;
+    }
+
+    return surfaceY;
+  }
+
+  _settleTokens(excludeId = null) {
+    const tokens = this.propItems
+      .filter((p) => p.kind === 'token' && p.id !== excludeId)
+      .sort((a, b) => a.restY - b.restY);
+    for (const t of tokens) {
+      let base = 0;
+      const localPt = this.boardGroup.worldToLocal(new THREE.Vector3(t.mesh.position.x, 0, t.mesh.position.z));
+      if (Math.abs(localPt.x) <= 2.95 && Math.abs(localPt.z) <= 2.5) {
+        base = Math.abs(localPt.x) <= 0.78 && Math.abs(localPt.z) <= 0.64 ? BOARD_H + 0.04 : TILE_TOP_Y + 0.01;
+      }
+      for (const other of tokens) {
+        if (other.id === t.id || other.restY >= t.restY) continue;
+        const d = Math.hypot(t.mesh.position.x - other.mesh.position.x, t.mesh.position.z - other.mesh.position.z);
+        if (d < 0.42) {
+          base = Math.max(base, other.restY + other.halfH);
+        }
+      }
+      const nextY = base + t.halfH;
+      if (Math.abs(nextY - t.restY) > 0.01) {
+        const startY = t.mesh.position.y;
+        t.restY = nextY;
+        t.anim = { type: 'drop', elapsed: 0, duration: 0.22, startY, endY: nextY };
+      }
+    }
   }
 
   _findClosestTileIndex(x, z) {
@@ -483,6 +591,10 @@ export class BoardScene {
     const dieHits = this.raycaster.intersectObject(this.die, true);
     if (dieHits.length > 0) {
       return { type: 'die' };
+    }
+    const propHits = this.raycaster.intersectObjects(this.propMeshes, false);
+    if (propHits.length > 0) {
+      return { type: 'prop', propId: propHits[0].object.userData.propId };
     }
     const tileHits = this.raycaster.intersectObjects(this.tileMeshes, false);
     if (tileHits.length > 0) {
@@ -535,6 +647,27 @@ export class BoardScene {
       return;
     }
 
+    if (this.dragMode === 'prop' && this.activeProp) {
+      const dx = e.clientX - this.dragStart.x;
+      const dy = e.clientY - this.dragStart.y;
+      if (Math.hypot(dx, dy) > 5) this.dragMoved = true;
+
+      const worldPt = this._pointerToWorldPlane(this._dragPlaneProp);
+      if (worldPt) {
+        const nextX = THREE.MathUtils.clamp(worldPt.x + this.propGrabOffset.x, -5.8, 5.8);
+        const nextZ = THREE.MathUtils.clamp(worldPt.z + this.propGrabOffset.y, -4.3, 3.6);
+        this.propDragVel.set(nextX - this.propDragTarget.x, nextZ - this.propDragTarget.z);
+        this.propDragTarget.set(nextX, 0.76, nextZ);
+        const now = performance.now();
+        this.propDragTrail.push({ x: nextX, z: nextZ, t: now });
+        while (this.propDragTrail.length > 10 || (this.propDragTrail.length > 2 && now - this.propDragTrail[0].t > 120)) {
+          this.propDragTrail.shift();
+        }
+      }
+      this.canvas.style.cursor = 'grabbing';
+      return;
+    }
+
     if (this.dragMode === 'camera') {
       const dx = e.clientX - this.dragStart.x;
       const dy = e.clientY - this.dragStart.y;
@@ -548,25 +681,25 @@ export class BoardScene {
     }
 
     const hit = this._raycast();
+    this.hoveredPawn = false;
+    this.hoveredDie = false;
+    this.hoveredTileIndex = -1;
+    this.hoveredPropId = null;
+
     if (hit?.type === 'pawn') {
       this.hoveredPawn = true;
-      this.hoveredDie = false;
-      this.hoveredTileIndex = -1;
       this.canvas.style.cursor = 'grab';
     } else if (hit?.type === 'die') {
-      this.hoveredPawn = false;
       this.hoveredDie = true;
-      this.hoveredTileIndex = -1;
       this.canvas.style.cursor = 'grab';
+    } else if (hit?.type === 'prop') {
+      this.hoveredPropId = hit.propId;
+      const item = this._getPropById(hit.propId);
+      this.canvas.style.cursor = item?.kind === 'box' ? 'pointer' : 'grab';
     } else if (hit?.type === 'tile') {
-      this.hoveredPawn = false;
-      this.hoveredDie = false;
       this.hoveredTileIndex = hit.index;
       this.canvas.style.cursor = 'pointer';
     } else {
-      this.hoveredPawn = false;
-      this.hoveredDie = false;
-      this.hoveredTileIndex = -1;
       this.canvas.style.cursor = 'grab';
     }
   }
@@ -622,6 +755,41 @@ export class BoardScene {
       return;
     }
 
+    if (hit?.type === 'prop') {
+      const item = this._getPropById(hit.propId);
+      if (item && (item.kind === 'meeple' || item.kind === 'token')) {
+        this.dragMode = 'prop';
+        this.activeProp = item;
+        item.anim = null;
+        item.vel.set(0, 0);
+        if (item.kind === 'token') {
+          this._settleTokens(item.id);
+        }
+        // Stand a fallen meeple upright cleanly when picked up!
+        if (item.kind === 'meeple' && item.isFallen) {
+          item.isFallen = false;
+          item.baseRotX = 0;
+          item.baseRotZ = 0;
+        }
+        const worldPt = this._pointerToWorldPlane(this._dragPlaneProp);
+        if (worldPt) {
+          this.propGrabOffset.set(item.mesh.position.x - worldPt.x, item.mesh.position.z - worldPt.z);
+        } else {
+          this.propGrabOffset.set(0, 0);
+        }
+        this.propDragTarget.set(item.mesh.position.x, 0.76, item.mesh.position.z);
+        this.propDragVel.set(0, 0);
+        this.propDragTrail = [{ x: item.mesh.position.x, z: item.mesh.position.z, t: performance.now() }];
+        this.canvas.style.touchAction = 'none';
+        this.canvas.style.cursor = 'grabbing';
+        try {
+          this.canvas.setPointerCapture(e.pointerId);
+        } catch {}
+        this.onInteract();
+        return;
+      }
+    }
+
     this.dragMode = 'camera';
   }
 
@@ -666,6 +834,41 @@ export class BoardScene {
       return;
     }
 
+    if (mode === 'prop' && this.activeProp) {
+      const item = this.activeProp;
+      this.activeProp = null;
+
+      if (!this.dragMoved) {
+        this._triggerPropTap(item);
+      } else {
+        let vx = 0;
+        let vz = 0;
+        if (this.propDragTrail.length >= 2) {
+          const first = this.propDragTrail[0];
+          const last = this.propDragTrail[this.propDragTrail.length - 1];
+          const dtSec = Math.max(0.016, (last.t - first.t) / 1000);
+          vx = THREE.MathUtils.clamp((last.x - first.x) / dtSec, -11, 11);
+          vz = THREE.MathUtils.clamp((last.z - first.z) / dtSec, -11, 11);
+        }
+        const speed = Math.hypot(vx, vz);
+        const dropY = this._getSurfaceYForProp(item, item.mesh.position.x, item.mesh.position.z);
+        item.restY = dropY;
+        if (speed > 2.2) {
+          item.vel.set(vx * 0.48, vz * 0.48);
+        }
+        item.anim = {
+          type: 'drop',
+          elapsed: 0,
+          duration: 0.24,
+          startY: item.mesh.position.y,
+          endY: dropY,
+        };
+      }
+      this.propDragTrail = [];
+      this.canvas.style.cursor = 'grab';
+      return;
+    }
+
     // mode === 'camera'
     this.targetDragOffset.x = 0;
     this.targetDragOffset.y = 0;
@@ -677,9 +880,60 @@ export class BoardScene {
         this.rollDie();
       } else if (hit?.type === 'tile') {
         this.jumpToTile(hit.index);
+      } else if (hit?.type === 'prop') {
+        const item = this._getPropById(hit.propId);
+        if (item) this._triggerPropTap(item);
       }
     }
     this.canvas.style.cursor = this.hoveredTileIndex >= 0 ? 'pointer' : 'grab';
+  }
+
+  _triggerPropTap(item) {
+    this.onInteract();
+
+    if (item.kind === 'meeple') {
+      const targetY = this._getSurfaceYForProp(item, item.mesh.position.x, item.mesh.position.z);
+      item.isFallen = false;
+      item.baseRotX = 0;
+      item.baseRotZ = 0;
+      item.restY = targetY;
+      item.anim = {
+        type: 'hop',
+        elapsed: 0,
+        duration: 0.48,
+        startY: item.mesh.position.y,
+        endY: targetY,
+        startRotY: item.mesh.rotation.y,
+        spin: Math.PI * 2,
+      };
+      return;
+    }
+
+    if (item.kind === 'token') {
+      item.anim = {
+        type: 'flip',
+        elapsed: 0,
+        duration: 0.52,
+        baseY: item.restY,
+      };
+      return;
+    }
+
+    if (item.kind === 'box') {
+      if (item.isTopBox) {
+        item.isOpen = !item.isOpen;
+      } else {
+        // Playful rattle on the bottom box + peek the top box slightly!
+        item.anim = {
+          type: 'wiggle',
+          elapsed: 0,
+          duration: 0.36,
+          baseRotY: item.baseRotY,
+        };
+        const topBox = this._getPropById('box-top');
+        if (topBox) topBox.isOpen = !topBox.isOpen;
+      }
+    }
   }
 
   _dropPawnToTile(targetIdx) {
@@ -1062,6 +1316,143 @@ export class BoardScene {
     }
   }
 
+  _updateProps(dt) {
+    const rate = Math.min(1, dt * 14);
+
+    for (const item of this.propItems) {
+      const m = item.mesh;
+      const isHeld = this.dragMode === 'prop' && this.activeProp === item;
+      const isHovered = this.hoveredPropId === item.id && !this.dragMode;
+
+      // 1. Board-game boxes: smooth lid peek/open + bottom-box wiggle
+      if (item.kind === 'box') {
+        const { lidMesh, lidRestY } = m.userData || {};
+        if (lidMesh && item.isTopBox) {
+          const targetY = item.isOpen ? lidRestY + 0.36 : lidRestY + (isHovered ? 0.05 : 0);
+          const targetX = item.isOpen ? 0.28 : 0;
+          const targetRotZ = item.isOpen ? -0.26 : isHovered ? -0.03 : 0;
+          lidMesh.position.y = THREE.MathUtils.lerp(lidMesh.position.y, targetY, Math.min(1, dt * 10));
+          lidMesh.position.x = THREE.MathUtils.lerp(lidMesh.position.x, targetX, Math.min(1, dt * 10));
+          lidMesh.rotation.z = THREE.MathUtils.lerp(lidMesh.rotation.z, targetRotZ, Math.min(1, dt * 10));
+        }
+
+        if (item.anim?.type === 'wiggle') {
+          item.anim.elapsed += dt;
+          const t = Math.min(item.anim.elapsed / item.anim.duration, 1);
+          m.rotation.y = item.anim.baseRotY + Math.sin(t * Math.PI * 4) * (1 - t) * 0.09;
+          if (t >= 1) {
+            m.rotation.y = item.anim.baseRotY;
+            item.anim = null;
+          }
+        }
+        continue;
+      }
+
+      // 2. Held meeple or token
+      if (isHeld) {
+        m.position.lerp(this.propDragTarget, Math.min(1, dt * 18));
+        m.scale.lerp(new THREE.Vector3(1.08, 1.08, 1.08), rate);
+        const targetRotZ = THREE.MathUtils.clamp(-this.propDragVel.x * 0.65, -0.32, 0.32);
+        const targetRotX = THREE.MathUtils.clamp(this.propDragVel.y * 0.65, -0.32, 0.32);
+        m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, targetRotZ, rate);
+        m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, targetRotX, rate);
+        this.propDragVel.multiplyScalar(0.84);
+        continue;
+      }
+
+      // 3. Sliding momentum after flicking a meeple or token across the oak table
+      if (item.vel.lengthSq() > 0.002) {
+        m.position.x += item.vel.x * dt;
+        m.position.z += item.vel.y * dt;
+
+        // Soft bounce inside the visible tabletop bounds
+        if (m.position.x < -5.6 || m.position.x > 5.6) {
+          m.position.x = THREE.MathUtils.clamp(m.position.x, -5.6, 5.6);
+          item.vel.x *= -0.5;
+        }
+        if (m.position.z < -4.2 || m.position.z > 3.4) {
+          m.position.z = THREE.MathUtils.clamp(m.position.z, -4.2, 3.4);
+          item.vel.y *= -0.5;
+        }
+
+        // Dynamic surface height while gliding (hops cleanly onto/off board)
+        const glideY = this._getSurfaceYForProp(item, m.position.x, m.position.z);
+        item.restY = glideY;
+        if (item.kind === 'token') {
+          m.rotation.y += item.vel.length() * dt * 1.4;
+        }
+        const friction = Math.exp(-5.8 * dt);
+        item.vel.multiplyScalar(friction);
+        if (item.vel.lengthSq() <= 0.002) {
+          item.vel.set(0, 0);
+        }
+      }
+
+      // 4. Active animations (hop, coin-flip, drop)
+      if (item.anim) {
+        const a = item.anim;
+        a.elapsed += dt;
+        const t = Math.min(a.elapsed / a.duration, 1);
+
+        if (a.type === 'hop') {
+          const lift = Math.sin(Math.PI * t) * 0.85;
+          m.position.y = THREE.MathUtils.lerp(a.startY, a.endY, easeOutCubic(t)) + lift;
+          m.rotation.y = a.startRotY + easeInOutCubic(t) * a.spin;
+          m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, 0, Math.min(1, dt * 16));
+          m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, 0, Math.min(1, dt * 16));
+          const sy = t > 0.78 ? 1 - Math.sin(((t - 0.78) / 0.22) * Math.PI) * 0.16 : 1 + Math.sin(Math.PI * t) * 0.1;
+          const sxz = 1 / Math.sqrt(sy);
+          m.scale.set(sxz, sy, sxz);
+          if (t >= 1) {
+            m.position.y = a.endY;
+            m.rotation.set(0, a.startRotY, 0);
+            m.scale.set(1, 1, 1);
+            item.anim = null;
+          }
+          continue;
+        }
+
+        if (a.type === 'flip') {
+          const lift = Math.sin(Math.PI * t) * 0.92;
+          m.position.y = a.baseY + lift;
+          m.rotation.x = easeInOutCubic(t) * Math.PI * 2;
+          m.rotation.z = Math.sin(Math.PI * t) * 0.35;
+          if (t >= 1) {
+            m.position.y = item.restY;
+            m.rotation.set(0, m.rotation.y, 0);
+            item.anim = null;
+          }
+          continue;
+        }
+
+        if (a.type === 'drop') {
+          m.position.y = THREE.MathUtils.lerp(a.startY, item.restY, easeOutCubic(t)) + Math.sin(Math.PI * t) * 0.12;
+          m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, item.baseRotX, Math.min(1, dt * 16));
+          m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, item.baseRotZ, Math.min(1, dt * 16));
+          const sy = t > 0.72 ? 1 - Math.sin(((t - 0.72) / 0.28) * Math.PI) * 0.15 : 1;
+          const sxz = 1 / Math.sqrt(sy);
+          m.scale.set(sxz, sy, sxz);
+          if (t >= 1) {
+            m.position.y = item.restY;
+            m.rotation.x = item.baseRotX;
+            m.rotation.z = item.baseRotZ;
+            m.scale.set(1, 1, 1);
+            item.anim = null;
+          }
+          continue;
+        }
+      }
+
+      // 5. Idle / hover settle
+      const hoverLift = isHovered ? 0.055 : 0;
+      m.position.y = THREE.MathUtils.lerp(m.position.y, item.restY + hoverLift, rate);
+      m.rotation.x = THREE.MathUtils.lerp(m.rotation.x, item.baseRotX, rate);
+      m.rotation.z = THREE.MathUtils.lerp(m.rotation.z, item.baseRotZ, rate);
+      const s = isHovered ? 1.04 : 1;
+      m.scale.lerp(new THREE.Vector3(s, s, s), rate);
+    }
+  }
+
   _updateCamera(dt) {
     const smoothRate = Math.min(1, dt * 6.5);
     this.scrollProgress = THREE.MathUtils.lerp(this.scrollProgress, this.targetScrollProgress, smoothRate);
@@ -1118,6 +1509,7 @@ export class BoardScene {
     this._updateTilesAndRipples(dt);
     this._updateDie(dt);
     this._updatePawn(dt);
+    this._updateProps(dt);
 
     this.renderer.render(this.scene, this.camera);
   }
