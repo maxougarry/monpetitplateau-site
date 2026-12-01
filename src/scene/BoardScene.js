@@ -51,6 +51,7 @@ export class BoardScene {
   constructor(canvas, callbacks = {}) {
     this.canvas = canvas;
     this.onTileChange = callbacks.onTileChange || (() => {});
+    this.onTilePreview = callbacks.onTilePreview || (() => {});
     this.onRollStart = callbacks.onRollStart || (() => {});
     this.onRollResult = callbacks.onRollResult || (() => {});
     this.onRollComplete = callbacks.onRollComplete || (() => {});
@@ -504,7 +505,11 @@ export class BoardScene {
         const nextZ = THREE.MathUtils.clamp(localPt.z + this.pawnGrabOffset.y, -2.35, 2.35);
         this.pawnDragVel.set(nextX - this.pawnDragTarget.x, nextZ - this.pawnDragTarget.z);
         this.pawnDragTarget.set(nextX, TILE_TOP_Y + 0.62, nextZ);
-        this.dragTargetTileIndex = this._findClosestTileIndex(nextX, nextZ);
+        const closest = this._findClosestTileIndex(nextX, nextZ);
+        if (closest !== this.dragTargetTileIndex) {
+          this.dragTargetTileIndex = closest;
+          this.onTilePreview(closest);
+        }
       }
       this.canvas.style.cursor = 'grabbing';
       return;
@@ -680,6 +685,7 @@ export class BoardScene {
   _dropPawnToTile(targetIdx) {
     const startPos = this.pawn.position.clone();
     const endPos = this.tilePositions[targetIdx].clone();
+    this.onTileChange(targetIdx, false, true);
     this.pawnAnim = {
       from: startPos,
       to: endPos,
@@ -690,7 +696,6 @@ export class BoardScene {
       onComplete: () => {
         this.activeIndex = targetIdx;
         this._spawnRipple(targetIdx);
-        this.onTileChange(targetIdx, false);
       },
     };
   }
@@ -720,16 +725,21 @@ export class BoardScene {
   /**
    * Immediately hops the pawn onto a chosen tile index (0..7).
    */
-  jumpToTile(targetIndex) {
+  jumpToTile(targetIndex, revealCard = true) {
     if (this.isRolling || this.dragMode === 'pawn') return;
     const idx = ((targetIndex % FEATURES.length) + FEATURES.length) % FEATURES.length;
-    if (idx === this.activeIndex && !this.pawnAnim) return;
+    this.onInteract();
+    this.onTileChange(idx, false, revealCard);
+
+    if (idx === this.activeIndex && !this.pawnAnim) {
+      this._spawnRipple(idx);
+      return;
+    }
 
     this.pawnQueue = [];
     this._startPawnHop(this.activeIndex, idx, 0.44, 1.35, () => {
       this.activeIndex = idx;
       this._spawnRipple(idx);
-      this.onTileChange(idx, false);
     });
   }
 

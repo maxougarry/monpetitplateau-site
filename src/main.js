@@ -67,7 +67,7 @@ function initApp() {
     btn.addEventListener('click', () => {
       markInteracted();
       if (scene) {
-        scene.jumpToTile(idx);
+        scene.jumpToTile(idx, false);
       } else {
         renderFeature(idx);
       }
@@ -90,11 +90,19 @@ function initApp() {
     boardHint.classList.add('is-faded');
   }
 
-  function ensureExplorerVisibleOnDesktop() {
-    if (window.innerWidth < 960) return;
-    if (desktopScrollProgress < 0.65) {
-      const targetY = stage.offsetTop + (stage.offsetHeight - window.innerHeight) * 0.88;
-      window.scrollTo({ top: targetY, behavior: 'smooth' });
+  function ensureExplorerVisible() {
+    if (window.innerWidth >= 960) {
+      if (desktopScrollProgress < 0.72) {
+        const targetY = stage.offsetTop + (stage.offsetHeight - window.innerHeight) * 0.88;
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      }
+      return;
+    }
+
+    // On mobile, scroll just enough so the Feature Card below the 3D board is comfortably visible
+    const rect = featureCard.getBoundingClientRect();
+    if (rect.top > window.innerHeight - 160 || rect.bottom < 80) {
+      featureCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   }
 
@@ -136,7 +144,7 @@ function initApp() {
 
   function triggerRoll() {
     markInteracted();
-    ensureExplorerVisibleOnDesktop();
+    ensureExplorerVisible();
     if (scene) {
       scene.rollDie();
       return;
@@ -248,9 +256,13 @@ function initApp() {
       onInteract: () => {
         markInteracted();
       },
+      onTilePreview: (idx) => {
+        renderFeature(idx, false);
+        rollStatus.textContent = `Déposer sur « ${FEATURES[idx].name} »`;
+      },
       onRollStart: () => {
         markInteracted();
-        ensureExplorerVisibleOnDesktop();
+        ensureExplorerVisible();
         btnRoll.disabled = true;
         uiDie.classList.add('is-rolling');
         rollStatus.textContent = 'Le dé roule sur le plateau…';
@@ -260,10 +272,13 @@ function initApp() {
         setUiDieFace(rolled);
         rollStatus.textContent = `Tu fais ${rolled} ! Le pion avance…`;
       },
-      onTileChange: (idx, isIntermediate) => {
+      onTileChange: (idx, isIntermediate, shouldReveal = false) => {
         renderFeature(idx, isIntermediate);
         if (!isIntermediate) {
-          rollStatus.textContent = `Arrêt sur « ${FEATURES[idx].name} »`;
+          rollStatus.textContent = `Case ${idx + 1} · ${FEATURES[idx].name}`;
+        }
+        if (shouldReveal) {
+          ensureExplorerVisible();
         }
       },
       onRollComplete: (idx) => {
@@ -282,23 +297,20 @@ function initApp() {
   btnRoll.addEventListener('click', triggerRoll);
 
   heroRollTrigger.addEventListener('click', () => {
-    if (window.innerWidth < 960) {
-      document.getElementById('explorer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
     triggerRoll();
   });
 
   btnPrev.addEventListener('click', () => {
     markInteracted();
     const prev = (currentTile - 1 + FEATURES.length) % FEATURES.length;
-    if (scene) scene.jumpToTile(prev);
+    if (scene) scene.jumpToTile(prev, false);
     else renderFeature(prev);
   });
 
   btnNext.addEventListener('click', () => {
     markInteracted();
     const next = (currentTile + 1) % FEATURES.length;
-    if (scene) scene.jumpToTile(next);
+    if (scene) scene.jumpToTile(next, false);
     else renderFeature(next);
   });
 
