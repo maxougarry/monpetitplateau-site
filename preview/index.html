@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mon Petit Plateau — Ta ludothèque de jeux de société entre amis</title>
+  <meta name="description" content="Scanne tes jeux de société, partage ta collection avec tes amis, prête tes boîtes et choisis en deux secondes à quoi jouer ce soir.">
+  <meta name="theme-color" content="#FBF7F0">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mon Petit Plateau">
+  <meta property="og:title" content="Mon Petit Plateau : ce soir, on joue à quoi ?">
+  <meta property="og:description" content="Scanne tes jeux de société, partage ta collection et prête tes boîtes aux amis.">
+  <meta property="og:url" content="https://monpetitplateau.app/">
+  <meta property="og:image" content="https://monpetitplateau.app/icone-512.png">
+  <link rel="canonical" href="https://monpetitplateau.app/">
+  <link rel="icon" href="/preview/icone-512.png">
+  <link rel="preload" href="/preview/polices/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/preview/polices/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="module" crossorigin src="/preview/assets/index-DjEnWVdQ.js"></script>
+  <link rel="modulepreload" crossorigin href="/preview/assets/three-CYvcRHff.js">
+  <link rel="stylesheet" crossorigin href="/preview/assets/index-Bt4gh2et.css">
+</head>
+<body>
+
+  <!-- Navigation fixe légère -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner container">
+      <a class="brand" href="#accueil" aria-label="Mon Petit Plateau — Accueil">
+        <img src="/preview/marque.svg" alt="" width="44" height="44">
+        <span>Mon Petit Plateau</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Navigation principale">
+        <a href="#explorer">Le plateau</a>
+        <a href="#ecrans">L’app</a>
+        <a href="#pacte">Engagements</a>
+      </nav>
+
+      <a class="nav-cta" href="#telecharger">Télécharger</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- Scène 3D interactive : Accueil + Exploration du plateau au scroll et au dé -->
+    <section class="stage" id="accueil" aria-label="Découverte interactive de Mon Petit Plateau">
+      <div class="stage-pin" id="stage-pin">
+
+        <!-- Canvas Three.js (table en chêne + plateau 3D + pion + dé) -->
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="board-canvas" aria-label="Plateau de jeu interactif en 3D : clique sur le dé pour le lancer ou sur une case pour découvrir une fonctionnalité."></canvas>
+
+          <!-- Secours si WebGL indisponible -->
+          <div class="webgl-fallback" id="webgl-fallback" hidden>
+            <img src="/preview/marque.svg" alt="Plateau de jeu Mon Petit Plateau" width="380" height="380">
+          </div>
+
+          <!-- Indice discret d'interaction sur le plateau 3D -->
+          <div class="board-hint" id="board-hint" aria-hidden="true">
+            <span class="hint-dot"></span>
+            <span>Clique sur le dé ou une case · Glisse pour tourner</span>
+          </div>
+        </div>
+
+        <!-- Calque Accueil (visible au départ, s'efface au défilement sur grand écran) -->
+        <div class="hero-layer container" id="hero-layer">
+          <div class="hero-copy">
+            <h1>Ce soir,<br>on joue à quoi&#8239;?</h1>
+            <p class="hero-lede">
+              Scanne tes jeux de société, partage ta collection avec tes amis et prête tes boîtes sans jamais les perdre de vue.
+            </p>
+            <div class="stores" id="hero-stores">
+              <a class="store-btn store-btn--primary" href="https://play.google.com/store/apps/details?id=com.monpetitplateau.app" id="cta-hero-play">
+                <svg viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M1 1.7C1 .6 2.2-.1 3.2.5l11.2 6.7c1 .6 1 2 0 2.6L3.2 17.5c-1 .6-2.2-.1-2.2-1.2z"/></svg>
+                <span>Google Play</span>
+              </a>
+              <a class="store-btn store-btn--secondary" href="https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752" id="cta-hero-ios">
+                <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+                <span>App Store</span>
+              </a>
+            </div>
+            <p class="hero-note">Gratuit · Sans publicité · iOS &amp; Android</p>
+
+            <div class="hero-actions">
+              <button class="hero-roll-link" type="button" id="hero-roll-trigger">
+                <span class="mini-die-icon" aria-hidden="true">
+                  <i></i><i></i><i></i><i></i><i></i>
+                </span>
+                <span>Lancer le dé pour explorer</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calque Explorateur de case (glisse en place au scroll sur desktop, sous le plateau sur mobile) -->
+        <div class="explorer-layer container" id="explorer">
+          <aside class="feature-card" id="feature-card" data-color="coral" aria-live="polite">
+            <div class="feature-card-stripe" aria-hidden="true"></div>
+
+            <div class="feature-card-head">
+              <span class="feature-step" id="feature-step">Case 1 / 8 · Ajout éclair</span>
+              <div class="feature-arrows">
+                <button class="icon-btn" type="button" id="btn-prev-tile" aria-label="Case précédente">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+                </button>
+                <button class="icon-btn" type="button" id="btn-next-tile" aria-label="Case suivante">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <h2 class="feature-title" id="feature-title">Un scan, c’est rangé</h2>
+            <p class="feature-desc" id="feature-desc">
+              Vise le code-barres au dos de la boîte. Toute une étagère à ranger&nbsp;? Enchaîne les scans sans lâcher le téléphone.
+            </p>
+
+            <!-- Aperçu de l'écran ou illustration cœur -->
+            <div class="feature-visual" id="feature-visual">
+              <img id="feature-img" src="/preview/captures/03-ajout-scan.webp" alt="La feuille d’ajout : scanner le code-barres ou chercher par nom." loading="eager">
+              <div class="feature-heart" id="feature-heart" hidden>
+                <svg viewBox="0 0 120 110" aria-hidden="true">
+                  <path fill="currentColor" d="M60 108C20 76 2 56 2 33 2 15 16 2 33 2c11 0 21 6 27 16C66 8 76 2 87 2c17 0 31 13 31 31 0 23-18 43-58 75z"/>
+                </svg>
+                <p>Réservé en secret pour ton ami</p>
+              </div>
+            </div>
+
+            <!-- Contrôle du dé 3D + sélecteur des 8 cases -->
+            <div class="feature-controls">
+              <button class="roll-btn" type="button" id="btn-roll">
+                <span class="roll-btn-die" id="ui-die" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                  <i></i><i></i><i></i>
+                  <i></i><i></i><i></i>
+                </span>
+                <span class="roll-btn-txt">
+                  <strong>Lancer le dé</strong>
+                  <small id="roll-status">Départ sur le scan</small>
+                </span>
+              </button>
+
+              <div class="tile-dots" id="tile-dots" role="tablist" aria-label="Les 8 cases du plateau"></div>
+            </div>
+          </aside>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Section 3 étapes simples -->
+    <section class="steps-section" aria-labelledby="steps-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">En deux minutes chrono</p>
+          <h2 id="steps-heading">De ton étagère à la table du salon</h2>
+        </div>
+
+        <ol class="steps-grid">
+          <li class="step-card">
+            <span class="step-num step-num--coral">1</span>
+            <h3>Scanne tes boîtes</h3>
+            <p>Un coup de caméra sur le code-barres et la fiche arrive toute seule — couverture, nombre de joueurs, durée et complexité.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num step-num--teal">2</span>
+            <h3>Invite tes partenaires de jeu</h3>
+            <p>Partage un simple lien ou un QR code. Tu vois leurs ludothèques, tu suis tes prêts et vous réservez vos envies sans doublon.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num step-num--mustard">3</span>
+            <h3>Piochez et jouez</h3>
+            <p>Indique qui est là et le temps devant vous, ou lance un vote pour la soirée. Il ne reste plus qu’à ouvrir la boîte.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Galerie des écrans réels de l'app -->
+    <section class="showcase-band" id="ecrans" aria-labelledby="ecrans-heading">
+      <div class="container">
+        <div class="section-head section-head--light">
+          <p class="section-eyebrow">Dans ta poche</p>
+          <h2 id="ecrans-heading">Une app pensée pour la table du salon</h2>
+          <p class="section-sub">Claire, rapide et conçue autour de tes vraies boîtes de jeux.</p>
+        </div>
+
+        <ul class="screens-row" id="screens-row">
+          <li>
+            <figure class="phone-figure">
+              <div class="phone-frame">
+                <img src="/preview/captures/01-collection.webp" alt="Écran Ma collection" width="720" height="1616" loading="lazy">
+              </div>
+              <figcaption>
+                <strong>Ma collection</strong>
+                <span>Toute ta ludothèque, avec tes vraies boîtes.</span>
+              </figcaption>
+            </figure>
+          </li>
+          <li>
+            <figure class="phone-figure">
+              <div class="phone-frame">
+                <img src="/preview/captures/04-on-joue-a-quoi.webp" alt="Écran On joue à quoi ?" width="720" height="1616" loading="lazy">
+              </div>
+              <figcaption>
+                <strong>On joue à quoi&nbsp;?</strong>
+                <span>Quatre joueurs, trente jeux dans la pioche.</span>
+              </figcaption>
+            </figure>
+          </li>
+          <li>
+            <figure class="phone-figure">
+              <div class="phone-frame">
+                <img src="/preview/captures/07-soiree.webp" alt="Écran d’une soirée jeux" width="720" height="1616" loading="lazy">
+              </div>
+              <figcaption>
+                <strong>Soirées jeux</strong>
+                <span>Une date, un lieu, un vote en deux secondes.</span>
+              </figcaption>
+            </figure>
+          </li>
+          <li>
+            <figure class="phone-figure">
+              <div class="phone-frame">
+                <img src="/preview/captures/08-emprunts.webp" alt="Écran Emprunts" width="720" height="1616" loading="lazy">
+              </div>
+              <figcaption>
+                <strong>Prêts &amp; emprunts</strong>
+                <span>Cascadia est chez Hugo jusqu’au 10 novembre.</span>
+              </figcaption>
+            </figure>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Section Le Pacte + CTA final -->
+    <section class="deal-section" id="pacte" aria-labelledby="pacte-heading">
+      <div class="container">
+        <div class="deal-card" id="telecharger">
+          <img class="deal-mark" src="/preview/marque.svg" alt="" width="76" height="76">
+          <h2 id="pacte-heading">Pas de pub. Pas de revente de données.</h2>
+          <p class="deal-text">
+            Essaie sans créer de compte, puis garde tout en t’inscrivant. Si tu préfères rester discret, le profil privé ne montre que ta carte d’identité à ceux qui ne sont pas tes amis. Et tu peux supprimer ton compte à tout moment depuis ton profil.
+          </p>
+
+          <ul class="deal-pills" aria-label="Engagements clés">
+            <li>Essai sans inscription</li>
+            <li>Profil privé au choix</li>
+            <li>Suppression en un clic</li>
+          </ul>
+
+          <div class="stores">
+            <a class="store-btn store-btn--primary" href="https://play.google.com/store/apps/details?id=com.monpetitplateau.app" id="cta-footer-play">
+              <svg viewBox="0 0 16 18" aria-hidden="true"><path fill="currentColor" d="M1 1.7C1 .6 2.2-.1 3.2.5l11.2 6.7c1 .6 1 2 0 2.6L3.2 17.5c-1 .6-2.2-.1-2.2-1.2z"/></svg>
+              <span>Télécharger sur Google Play</span>
+            </a>
+            <a class="store-btn store-btn--secondary" href="https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752" id="cta-footer-ios">
+              <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+              <span>Télécharger sur l’App Store</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <ul class="footer-links">
+        <li><a href="/confidentialite/">Confidentialité</a></li>
+        <li><a href="/conditions/">Conditions d’utilisation</a></li>
+        <li><a href="/suppression-de-compte/">Supprimer son compte</a></li>
+        <li><a href="/mentions-legales/">Mentions légales</a></li>
+        <li><a href="mailto:contact@monpetitplateau.app">contact@monpetitplateau.app</a></li>
+      </ul>
+      <p class="footer-note">
+        Les fiches de jeux viennent de BoardGameGeek. Mon Petit Plateau n’est affilié à aucun éditeur de jeux.
+      </p>
+    </div>
+  </footer>
+
+</body>
+</html>
