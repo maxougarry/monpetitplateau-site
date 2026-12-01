@@ -115,6 +115,13 @@ export function createPawnMesh() {
   bodyMesh.receiveShadow = true;
   group.add(bodyMesh);
 
+  group.userData = { bodyMat, rimMat };
+  group.traverse((child) => {
+    if (child.isMesh) {
+      child.userData = { type: 'pawn' };
+    }
+  });
+
   return group;
 }
 

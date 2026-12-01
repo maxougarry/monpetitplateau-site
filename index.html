@@ -30,6 +30,7 @@
       <nav class="site-nav" aria-label="Navigation principale">
         <a href="#explorer">Le plateau</a>
         <a href="#ecrans">L’app</a>
+        <a href="#deluxe">Deluxe</a>
         <a href="#pacte">Engagements</a>
       </nav>
 
@@ -44,7 +45,7 @@
 
         <!-- Canvas Three.js (table en chêne + plateau 3D + pion + dé) -->
         <div class="canvas-wrap" id="canvas-wrap">
-          <canvas id="board-canvas" aria-label="Plateau de jeu interactif en 3D : clique sur le dé pour le lancer ou sur une case pour découvrir une fonctionnalité."></canvas>
+          <canvas id="board-canvas" aria-label="Plateau de jeu interactif en 3D : attrape le dé pour le lancer, déplace le pion sur une case ou clique sur une case pour découvrir une fonctionnalité."></canvas>
 
           <!-- Secours si WebGL indisponible -->
           <div class="webgl-fallback" id="webgl-fallback" hidden>
@@ -54,7 +55,7 @@
           <!-- Indice discret d'interaction sur le plateau 3D -->
           <div class="board-hint" id="board-hint" aria-hidden="true">
             <span class="hint-dot"></span>
-            <span>Clique sur le dé ou une case · Glisse pour tourner</span>
+            <span>Attrape le pion ou le dé · Clique une case</span>
           </div>
         </div>
 
@@ -154,13 +155,13 @@
         <ol class="steps-grid">
           <li class="step-card">
             <span class="step-num step-num--coral">1</span>
-            <h3>Scanne tes boîtes</h3>
-            <p>Un coup de caméra sur le code-barres et la fiche arrive toute seule — couverture, nombre de joueurs, durée et complexité.</p>
+            <h3>Coche &amp; scanne tes boîtes</h3>
+            <p>Coche dès l’arrivée les classiques que tu possèdes déjà, puis vise le code-barres au dos de tes boîtes : joueurs, durée et complexité arrivent tout seuls.</p>
           </li>
           <li class="step-card">
             <span class="step-num step-num--teal">2</span>
             <h3>Invite tes partenaires de jeu</h3>
-            <p>Partage un simple lien ou un QR code. Tu vois leurs ludothèques, tu suis tes prêts et vous réservez vos envies sans doublon.</p>
+            <p>Partage un simple lien ou un QR code. Parcours leurs collections, partagez une ludothèque en couple ou en famille, et suivez vos prêts sans prise de tête.</p>
           </li>
           <li class="step-card">
             <span class="step-num step-num--mustard">3</span>
@@ -229,6 +230,72 @@
       </div>
     </section>
 
+    <!-- Section Gratuit & Édition Deluxe -->
+    <section class="deluxe-section" id="deluxe" aria-labelledby="deluxe-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Gratuit pour toujours · Deluxe en option</p>
+          <h2 id="deluxe-heading">Tout l’essentiel est gratuit. L’Édition Deluxe va plus loin.</h2>
+          <p class="section-sub">
+            Le scan, ta collection, tes amis, les prêts et les soirées restent gratuits, pour toujours. L’Édition Deluxe soutient l’app et ajoute des bonus pensés pour les passionnés.
+          </p>
+        </div>
+
+        <div class="plans-layout">
+          <!-- Carte Gratuit -->
+          <article class="plan-card plan-card--free">
+            <div class="plan-card-head">
+              <span class="plan-badge plan-badge--free">Inclus pour tous</span>
+              <h3>Version gratuite</h3>
+              <p class="plan-price"><strong>0 €</strong> <span>pour toujours</span></p>
+            </div>
+            <ul class="perk-list" id="deluxe-free-list"></ul>
+            <p class="plan-foot-note">Sans publicité, sans limite de boîtes, sur iOS et Android.</p>
+          </article>
+
+          <!-- Carte Édition Deluxe -->
+          <article class="plan-card plan-card--deluxe">
+            <div class="plan-card-head">
+              <span class="plan-badge plan-badge--deluxe">Édition Deluxe</span>
+              <h3>Pour aller encore plus loin</h3>
+              <p class="plan-intro">Toutes les fonctions gratuites, plus :</p>
+            </div>
+
+            <ul class="deluxe-perks" id="deluxe-perks-list"></ul>
+
+            <!-- Aperçu interactif des 6 couleurs exclusives sur le pion 3D -->
+            <div class="deluxe-palette">
+              <div class="deluxe-palette-head">
+                <span>Essaye les 6 couleurs exclusives sur le pion 3D :</span>
+                <a class="deluxe-see-board" href="#accueil" id="deluxe-see-board">Voir le pion ↑</a>
+              </div>
+              <div class="swatch-row" id="deluxe-swatches" role="radiogroup" aria-label="Couleurs de pion Édition Deluxe"></div>
+              <p class="swatch-caption" id="swatch-caption">Violet (par défaut)</p>
+            </div>
+
+            <!-- Les 3 formules transparentes -->
+            <div class="deluxe-offers" id="deluxe-plans"></div>
+
+            <p class="plan-legal">
+              Renouvellement automatique pour les formules mensuelle et annuelle, résiliable à tout moment depuis l’App Store ou Google Play.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section Mises à jour de l'app (alimentée depuis src/data/content.js) -->
+    <section class="updates-section" id="nouveautes" aria-labelledby="updates-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Une app vivante</p>
+          <h2 id="updates-heading">Les dernières nouveautés de l’app</h2>
+          <p class="section-sub">Mon Petit Plateau grandit au fil de vos retours et de vos soirées jeux.</p>
+        </div>
+        <ol class="updates-grid" id="updates-grid"></ol>
+      </div>
+    </section>
+
     <!-- Section Le Pacte + CTA final -->
     <section class="deal-section" id="pacte" aria-labelledby="pacte-heading">
       <div class="container">
@@ -236,12 +303,12 @@
           <img class="deal-mark" src="/marque.svg" alt="" width="76" height="76">
           <h2 id="pacte-heading">Pas de pub. Pas de revente de données.</h2>
           <p class="deal-text">
-            Essaie sans créer de compte, puis garde tout en t’inscrivant. Si tu préfères rester discret, le profil privé ne montre que ta carte d’identité à ceux qui ne sont pas tes amis. Et tu peux supprimer ton compte à tout moment depuis ton profil.
+            Connecte-toi en quelques secondes avec Apple, Google ou ton e-mail, coche les jeux que tu as déjà et ta ludothèque est prête. Tu choisis qui voit ta collection (profil ouvert ou privé), tu peux bloquer ou signaler un compte, et tu supprimes tes données à tout moment depuis ton profil.
           </p>
 
           <ul class="deal-pills" aria-label="Engagements clés">
-            <li>Essai sans inscription</li>
-            <li>Profil privé au choix</li>
+            <li>Apple, Google ou e-mail</li>
+            <li>Profil ouvert ou privé</li>
             <li>Suppression en un clic</li>
           </ul>
 

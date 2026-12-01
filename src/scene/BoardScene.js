@@ -54,6 +54,7 @@ export class BoardScene {
     this.onRollStart = callbacks.onRollStart || (() => {});
     this.onRollResult = callbacks.onRollResult || (() => {});
     this.onRollComplete = callbacks.onRollComplete || (() => {});
+    this.onInteract = callbacks.onInteract || (() => {});
     this.onReady = callbacks.onReady || (() => {});
 
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -64,19 +65,32 @@ export class BoardScene {
     this.activeIndex = 0;
     this.hoveredTileIndex = -1;
     this.hoveredDie = false;
+    this.hoveredPawn = false;
     this.isRolling = false;
     this.isVisible = true;
     this.disposed = false;
 
-    // Pointer / subtle parallax & drag state
+    // Pointer / parallax / direct piece-grab state
     this.pointer = new THREE.Vector2(0, 0);
     this.smoothPointer = new THREE.Vector2(0, 0);
     this.raycaster = new THREE.Raycaster();
-    this.isDragging = false;
+    this.dragMode = null; // null | 'camera' | 'pawn' | 'die'
+    this.activePointerId = null;
     this.dragMoved = false;
     this.dragStart = { x: 0, y: 0 };
     this.dragOffset = { x: 0, y: 0 };
     this.targetDragOffset = { x: 0, y: 0 };
+
+    // Piece drag helpers (board-local coordinates)
+    this._dragPlanePawn = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TILE_TOP_Y + 0.62));
+    this._dragPlaneDie = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(DIE_REST_Y + 0.56));
+    this.dragTargetTileIndex = -1;
+    this.pawnGrabOffset = new THREE.Vector2(0, 0);
+    this.pawnDragTarget = new THREE.Vector3();
+    this.pawnDragVel = new THREE.Vector2(0, 0);
+    this.dieGrabOffset = new THREE.Vector2(0, 0);
+    this.dieDragTarget = new THREE.Vector3();
+    this.dieDragTrail = [];
 
     // Animation state
     this.clock = new THREE.Clock();
@@ -393,9 +407,11 @@ export class BoardScene {
     this._onPointerDown = (e) => this._handlePointerDown(e);
     this._onPointerUp = (e) => this._handlePointerUp(e);
     this._onPointerLeave = () => {
+      if (this.dragMode === 'pawn' || this.dragMode === 'die') return;
       this.hoveredTileIndex = -1;
       this.hoveredDie = false;
-      this.isDragging = false;
+      this.hoveredPawn = false;
+      this.dragMode = null;
       this.targetDragOffset.x = 0;
       this.targetDragOffset.y = 0;
       this.canvas.style.cursor = 'grab';
@@ -405,6 +421,7 @@ export class BoardScene {
     this.canvas.addEventListener('pointermove', this._onPointerMove);
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointerup', this._onPointerUp);
+    window.addEventListener('pointercancel', this._onPointerUp);
     this.canvas.addEventListener('pointerleave', this._onPointerLeave);
 
     if ('IntersectionObserver' in window) {
@@ -439,8 +456,33 @@ export class BoardScene {
     this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   }
 
+  _pointerToBoardLocal(plane) {
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const worldPt = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(plane, worldPt)) return null;
+    return this.boardGroup.worldToLocal(worldPt);
+  }
+
+  _findClosestTileIndex(x, z) {
+    let bestIdx = this.activeIndex;
+    let bestDist = Infinity;
+    for (let i = 0; i < this.tilePositions.length; i++) {
+      const p = this.tilePositions[i];
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   _raycast() {
     this.raycaster.setFromCamera(this.pointer, this.camera);
+    const pawnHits = this.raycaster.intersectObject(this.pawn, true);
+    if (pawnHits.length > 0) {
+      return { type: 'pawn' };
+    }
     const dieHits = this.raycaster.intersectObject(this.die, true);
     if (dieHits.length > 0) {
       return { type: 'die' };
@@ -455,7 +497,44 @@ export class BoardScene {
   _handlePointerMove(e) {
     this._updatePointerCoords(e);
 
-    if (this.isDragging) {
+    if (this.dragMode === 'pawn') {
+      const dx = e.clientX - this.dragStart.x;
+      const dy = e.clientY - this.dragStart.y;
+      if (Math.hypot(dx, dy) > 4) this.dragMoved = true;
+
+      const localPt = this._pointerToBoardLocal(this._dragPlanePawn);
+      if (localPt) {
+        const nextX = THREE.MathUtils.clamp(localPt.x + this.pawnGrabOffset.x, -2.75, 2.75);
+        const nextZ = THREE.MathUtils.clamp(localPt.z + this.pawnGrabOffset.y, -2.35, 2.35);
+        this.pawnDragVel.set(nextX - this.pawnDragTarget.x, nextZ - this.pawnDragTarget.z);
+        this.pawnDragTarget.set(nextX, TILE_TOP_Y + 0.62, nextZ);
+        this.dragTargetTileIndex = this._findClosestTileIndex(nextX, nextZ);
+      }
+      this.canvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    if (this.dragMode === 'die') {
+      const dx = e.clientX - this.dragStart.x;
+      const dy = e.clientY - this.dragStart.y;
+      if (Math.hypot(dx, dy) > 5) this.dragMoved = true;
+
+      const localPt = this._pointerToBoardLocal(this._dragPlaneDie);
+      if (localPt) {
+        const nextX = THREE.MathUtils.clamp(localPt.x + this.dieGrabOffset.x, -2.55, 2.55);
+        const nextZ = THREE.MathUtils.clamp(localPt.z + this.dieGrabOffset.y, -2.15, 2.15);
+        this.dieDragTarget.set(nextX, DIE_REST_Y + 0.56, nextZ);
+        const now = performance.now();
+        this.dieDragTrail.push({ x: nextX, z: nextZ, t: now });
+        while (this.dieDragTrail.length > 10 || (this.dieDragTrail.length > 2 && now - this.dieDragTrail[0].t > 120)) {
+          this.dieDragTrail.shift();
+        }
+      }
+      this.canvas.style.cursor = 'grabbing';
+      return;
+    }
+
+    if (this.dragMode === 'camera') {
       const dx = e.clientX - this.dragStart.x;
       const dy = e.clientY - this.dragStart.y;
       if (Math.hypot(dx, dy) > 5) {
@@ -468,15 +547,23 @@ export class BoardScene {
     }
 
     const hit = this._raycast();
-    if (hit?.type === 'die') {
+    if (hit?.type === 'pawn') {
+      this.hoveredPawn = true;
+      this.hoveredDie = false;
+      this.hoveredTileIndex = -1;
+      this.canvas.style.cursor = 'grab';
+    } else if (hit?.type === 'die') {
+      this.hoveredPawn = false;
       this.hoveredDie = true;
       this.hoveredTileIndex = -1;
-      this.canvas.style.cursor = 'pointer';
+      this.canvas.style.cursor = 'grab';
     } else if (hit?.type === 'tile') {
+      this.hoveredPawn = false;
       this.hoveredDie = false;
       this.hoveredTileIndex = hit.index;
       this.canvas.style.cursor = 'pointer';
     } else {
+      this.hoveredPawn = false;
       this.hoveredDie = false;
       this.hoveredTileIndex = -1;
       this.canvas.style.cursor = 'grab';
@@ -485,15 +572,100 @@ export class BoardScene {
 
   _handlePointerDown(e) {
     this._updatePointerCoords(e);
-    this.isDragging = true;
     this.dragMoved = false;
     this.dragStart.x = e.clientX;
     this.dragStart.y = e.clientY;
+    this.activePointerId = e.pointerId;
+
+    const hit = this._raycast();
+
+    if (hit?.type === 'pawn' && !this.isRolling) {
+      this.dragMode = 'pawn';
+      this.pawnAnim = null;
+      this.pawnQueue = [];
+      this.introDrop = 1;
+      const localPt = this._pointerToBoardLocal(this._dragPlanePawn);
+      if (localPt) {
+        this.pawnGrabOffset.set(this.pawn.position.x - localPt.x, this.pawn.position.z - localPt.z);
+      } else {
+        this.pawnGrabOffset.set(0, 0);
+      }
+      this.pawnDragTarget.set(this.pawn.position.x, TILE_TOP_Y + 0.62, this.pawn.position.z);
+      this.pawnDragVel.set(0, 0);
+      this.dragTargetTileIndex = this.activeIndex;
+      this.canvas.style.touchAction = 'none';
+      this.canvas.style.cursor = 'grabbing';
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch {}
+      this.onInteract();
+      return;
+    }
+
+    if (hit?.type === 'die' && !this.isRolling) {
+      this.dragMode = 'die';
+      const localPt = this._pointerToBoardLocal(this._dragPlaneDie);
+      if (localPt) {
+        this.dieGrabOffset.set(this.die.position.x - localPt.x, this.die.position.z - localPt.z);
+      } else {
+        this.dieGrabOffset.set(0, 0);
+      }
+      this.dieDragTarget.set(this.die.position.x, DIE_REST_Y + 0.56, this.die.position.z);
+      this.dieDragTrail = [{ x: this.die.position.x, z: this.die.position.z, t: performance.now() }];
+      this.canvas.style.touchAction = 'none';
+      this.canvas.style.cursor = 'grabbing';
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch {}
+      this.onInteract();
+      return;
+    }
+
+    this.dragMode = 'camera';
   }
 
   _handlePointerUp(e) {
-    if (!this.isDragging) return;
-    this.isDragging = false;
+    if (!this.dragMode) return;
+    const mode = this.dragMode;
+    this.dragMode = null;
+
+    if (this.activePointerId !== null) {
+      try {
+        this.canvas.releasePointerCapture(this.activePointerId);
+      } catch {}
+      this.activePointerId = null;
+    }
+    this.canvas.style.touchAction = 'pan-y';
+
+    if (mode === 'pawn') {
+      const targetIdx = this.dragTargetTileIndex >= 0 ? this.dragTargetTileIndex : this.activeIndex;
+      this.dragTargetTileIndex = -1;
+      this._dropPawnToTile(targetIdx);
+      this.canvas.style.cursor = 'grab';
+      return;
+    }
+
+    if (mode === 'die') {
+      let vx = 0;
+      let vz = 0;
+      if (this.dieDragTrail.length >= 2) {
+        const first = this.dieDragTrail[0];
+        const last = this.dieDragTrail[this.dieDragTrail.length - 1];
+        const dtSec = Math.max(0.016, (last.t - first.t) / 1000);
+        vx = THREE.MathUtils.clamp((last.x - first.x) / dtSec, -14, 14);
+        vz = THREE.MathUtils.clamp((last.z - first.z) / dtSec, -14, 14);
+      }
+      this.dieDragTrail = [];
+      this.rollDie({
+        fromPos: this.die.position.clone(),
+        velocity: { x: vx, z: vz },
+        wasThrown: this.dragMoved,
+      });
+      this.canvas.style.cursor = 'grab';
+      return;
+    }
+
+    // mode === 'camera'
     this.targetDragOffset.x = 0;
     this.targetDragOffset.y = 0;
 
@@ -506,7 +678,25 @@ export class BoardScene {
         this.jumpToTile(hit.index);
       }
     }
-    this.canvas.style.cursor = this.hoveredDie || this.hoveredTileIndex >= 0 ? 'pointer' : 'grab';
+    this.canvas.style.cursor = this.hoveredTileIndex >= 0 ? 'pointer' : 'grab';
+  }
+
+  _dropPawnToTile(targetIdx) {
+    const startPos = this.pawn.position.clone();
+    const endPos = this.tilePositions[targetIdx].clone();
+    this.pawnAnim = {
+      from: startPos,
+      to: endPos,
+      elapsed: 0,
+      duration: this.reducedMotion ? 0.1 : 0.24,
+      arcHeight: 0.16,
+      isDrop: true,
+      onComplete: () => {
+        this.activeIndex = targetIdx;
+        this._spawnRipple(targetIdx);
+        this.onTileChange(targetIdx, false);
+      },
+    };
   }
 
   /**
@@ -517,10 +707,25 @@ export class BoardScene {
   }
 
   /**
+   * Live-previews any color (e.g. Édition Deluxe exclusive swatch) on the 3D pawn.
+   */
+  setPawnColor(mainHex, rimHex = null) {
+    const mats = this.pawn?.userData;
+    if (!mats?.bodyMat) return;
+    mats.bodyMat.color.set(mainHex);
+    if (rimHex) {
+      mats.rimMat.color.set(rimHex);
+    } else {
+      const darker = new THREE.Color(mainHex).multiplyScalar(0.72);
+      mats.rimMat.color.copy(darker);
+    }
+  }
+
+  /**
    * Immediately hops the pawn onto a chosen tile index (0..7).
    */
   jumpToTile(targetIndex) {
-    if (this.isRolling) return;
+    if (this.isRolling || this.dragMode === 'pawn') return;
     const idx = ((targetIndex % FEATURES.length) + FEATURES.length) % FEATURES.length;
     if (idx === this.activeIndex && !this.pawnAnim) return;
 
@@ -533,9 +738,9 @@ export class BoardScene {
   }
 
   /**
-   * Rolls the 3D die and advances the pawn step by step.
+   * Rolls or throws the 3D die and advances the pawn step by step.
    */
-  rollDie() {
+  rollDie(options = {}) {
     if (this.isRolling) return;
     this.isRolling = true;
     this.pawnQueue = [];
@@ -543,31 +748,54 @@ export class BoardScene {
     const rolled = 1 + Math.floor(Math.random() * 6);
     this.onRollStart(rolled);
 
-    // Random slight lateral drift inside the dice tray
-    const endX = (Math.random() - 0.5) * 0.24;
-    const endZ = (Math.random() - 0.5) * 0.2;
-    const yaw = (Math.random() - 0.5) * 1.1;
+    const startPos = options.fromPos ? options.fromPos.clone() : this.die.position.clone();
+    const vel = options.velocity || { x: 0, z: 0 };
+    const speed = Math.hypot(vel.x, vel.z);
+    const wasThrown = Boolean(options.wasThrown && speed > 0.35);
 
+    // Project throw momentum cleanly back toward the center dice tray with natural drift
+    let endX = (Math.random() - 0.5) * 0.28;
+    let endZ = (Math.random() - 0.5) * 0.22;
+    let midX = (startPos.x + endX) * 0.5;
+    let midZ = (startPos.z + endZ) * 0.5;
+
+    if (wasThrown) {
+      const carryX = THREE.MathUtils.clamp(startPos.x + vel.x * 0.22, -1.65, 1.65);
+      const carryZ = THREE.MathUtils.clamp(startPos.z + vel.z * 0.22, -1.35, 1.35);
+      midX = carryX;
+      midZ = carryZ;
+      // Settle naturally near the center tray along the throw side
+      endX = THREE.MathUtils.clamp(carryX * 0.26 + (Math.random() - 0.5) * 0.18, -0.34, 0.34);
+      endZ = THREE.MathUtils.clamp(carryZ * 0.26 + (Math.random() - 0.5) * 0.16, -0.26, 0.26);
+    }
+
+    const yaw = (Math.random() - 0.5) * 1.1;
     const targetQuat = new THREE.Quaternion()
       .setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
       .multiply(FACE_QUATERNIONS[rolled]);
 
     const startQuat = this.die.quaternion.clone();
-    const spinAxis = new THREE.Vector3(
-      0.7 + Math.random() * 0.6,
-      0.4 + Math.random() * 0.5,
-      0.5 + Math.random() * 0.6
-    ).normalize();
+    const spinAxis = wasThrown
+      ? new THREE.Vector3(vel.z + 0.5, 0.45, -vel.x + 0.5).normalize()
+      : new THREE.Vector3(
+          0.7 + Math.random() * 0.6,
+          0.4 + Math.random() * 0.5,
+          0.5 + Math.random() * 0.6
+        ).normalize();
+
+    const extraSpin = wasThrown ? Math.min(4, Math.round(speed * 0.28)) * 2 : 0;
 
     this.dieAnim = {
       elapsed: 0,
-      duration: this.reducedMotion ? 0.25 : 0.92,
-      startPos: this.die.position.clone(),
+      duration: this.reducedMotion ? 0.25 : wasThrown ? 1.02 : 0.92,
+      startPos,
+      midPos: new THREE.Vector3(midX, DIE_REST_Y, midZ),
       endPos: new THREE.Vector3(endX, DIE_REST_Y, endZ),
+      peakHeight: wasThrown ? THREE.MathUtils.clamp(1.65 + speed * 0.11, 1.65, 2.75) : 2.15,
       startQuat,
       targetQuat,
       spinAxis,
-      spinTotal: Math.PI * (4 + Math.floor(Math.random() * 2) * 2),
+      spinTotal: Math.PI * (4 + Math.floor(Math.random() * 2) * 2 + extraSpin),
       rolled,
     };
   }
@@ -636,27 +864,38 @@ export class BoardScene {
   }
 
   _updateDie(dt) {
+    if (this.dragMode === 'die') {
+      const rate = Math.min(1, dt * 18);
+      this.die.position.lerp(this.dieDragTarget, rate);
+      // Playful hand-shake tumble while holding the die
+      this.die.rotation.x += dt * 3.8;
+      this.die.rotation.z += dt * 2.9;
+      return;
+    }
+
     if (this.dieAnim) {
       const a = this.dieAnim;
       a.elapsed += dt;
       const t = Math.min(a.elapsed / a.duration, 1);
 
-      // Horizontal slide with smooth ease
-      const horizT = easeOutCubic(t);
-      const x = THREE.MathUtils.lerp(a.startPos.x, a.endPos.x, horizT);
-      const z = THREE.MathUtils.lerp(a.startPos.z, a.endPos.z, horizT);
+      // Quadratic Bezier horizontal path (start -> carry midPos -> settle endPos)
+      const u = easeOutCubic(t);
+      const inv = 1 - u;
+      const x = inv * inv * a.startPos.x + 2 * inv * u * a.midPos.x + u * u * a.endPos.x;
+      const z = inv * inv * a.startPos.z + 2 * inv * u * a.midPos.z + u * u * a.endPos.z;
 
-      // Realistic 3-bounce vertical trajectory
+      // Realistic 3-bounce vertical trajectory from release height down to rest
       let hopY = 0;
-      if (t < 0.58) {
-        const u = t / 0.58;
-        hopY = Math.sin(Math.PI * u) * 2.15;
-      } else if (t < 0.82) {
-        const u = (t - 0.58) / 0.24;
-        hopY = Math.sin(Math.PI * u) * 0.56;
+      const startLift = Math.max(0, a.startPos.y - DIE_REST_Y);
+      if (t < 0.56) {
+        const k = t / 0.56;
+        hopY = Math.sin(Math.PI * k) * a.peakHeight + (1 - k) * startLift;
+      } else if (t < 0.80) {
+        const k = (t - 0.56) / 0.24;
+        hopY = Math.sin(Math.PI * k) * (a.peakHeight * 0.26);
       } else {
-        const u = (t - 0.82) / 0.18;
-        hopY = Math.sin(Math.PI * u) * 0.16;
+        const k = (t - 0.80) / 0.20;
+        hopY = Math.sin(Math.PI * k) * (a.peakHeight * 0.08);
       }
       this.die.position.set(x, DIE_REST_Y + hopY, z);
 
@@ -678,12 +917,37 @@ export class BoardScene {
       return;
     }
 
-    // Subtle hover lift inviting the user to click the 3D die
-    const targetY = DIE_REST_Y + (this.hoveredDie ? 0.08 : 0);
-    this.die.position.y = THREE.MathUtils.lerp(this.die.position.y, targetY, Math.min(1, dt * 10));
+    // Subtle hover lift inviting the user to grab or click the 3D die
+    const targetY = DIE_REST_Y + (this.hoveredDie ? 0.1 : 0);
+    this.die.position.y = THREE.MathUtils.lerp(this.die.position.y, targetY, Math.min(1, dt * 11));
   }
 
   _updatePawn(dt) {
+    // Direct user grab & carry
+    if (this.dragMode === 'pawn') {
+      const rate = Math.min(1, dt * 18);
+      this.pawn.position.lerp(this.pawnDragTarget, rate);
+      this.pawn.scale.lerp(new THREE.Vector3(1.06, 1.06, 1.06), Math.min(1, dt * 14));
+
+      // Gentle physical pendulum tilt based on carry motion
+      const targetRotZ = THREE.MathUtils.clamp(-this.pawnDragVel.x * 0.55, -0.28, 0.28);
+      const targetRotX = THREE.MathUtils.clamp(this.pawnDragVel.y * 0.55, -0.28, 0.28);
+      this.pawn.rotation.z = THREE.MathUtils.lerp(this.pawn.rotation.z, targetRotZ, Math.min(1, dt * 12));
+      this.pawn.rotation.x = THREE.MathUtils.lerp(this.pawn.rotation.x, targetRotX, Math.min(1, dt * 12));
+      this.pawnDragVel.multiplyScalar(0.84);
+
+      // Snap luminous landing ring onto the nearest drop-target tile
+      const targetIdx = this.dragTargetTileIndex >= 0 ? this.dragTargetTileIndex : this.activeIndex;
+      const targetTileY = this.tileGroups[targetIdx].position.y + TILE_H;
+      const tp = this.tilePositions[targetIdx];
+      this.activeRing.position.lerp(new THREE.Vector3(tp.x, targetTileY + 0.02, tp.z), Math.min(1, dt * 18));
+      this.activeRing.scale.set(1.14, 1.14, 1);
+      this.activeRingMat.color.set(
+        FEATURES[targetIdx].inkHex === '#FFFFFF' ? '#FFFFFF' : '#23245C'
+      );
+      return;
+    }
+
     // Snappy intro drop onto the starting coral tile
     if (this.introDrop < 1) {
       this.introDrop = Math.min(1, this.introDrop + dt * 2.1);
@@ -700,7 +964,7 @@ export class BoardScene {
       const a = this.pawnAnim;
       a.elapsed += dt;
       const t = Math.min(a.elapsed / a.duration, 1);
-      const smoothT = easeInOutCubic(t);
+      const smoothT = a.isDrop ? easeOutCubic(t) : easeInOutCubic(t);
 
       const x = THREE.MathUtils.lerp(a.from.x, a.to.x, smoothT);
       const z = THREE.MathUtils.lerp(a.from.z, a.to.z, smoothT);
@@ -711,22 +975,26 @@ export class BoardScene {
 
       // Lively squash-and-stretch on takeoff, mid-air stretch, landing squash
       let sy = 1;
-      if (t < 0.16) {
+      if (!a.isDrop && t < 0.16) {
         sy = 1 - Math.sin((t / 0.16) * Math.PI) * 0.14;
-      } else if (t > 0.82) {
-        sy = 1 - Math.sin(((t - 0.82) / 0.18) * Math.PI) * 0.16;
-      } else {
+      } else if (t > 0.78) {
+        sy = 1 - Math.sin(((t - 0.78) / 0.22) * Math.PI) * 0.16;
+      } else if (!a.isDrop) {
         sy = 1 + Math.sin(Math.PI * t) * 0.12;
       }
       const sxz = 1 / Math.sqrt(sy);
       this.pawn.scale.set(sxz, sy, sxz);
 
-      // Slight joyful lean in direction of jump
-      const dirX = a.to.x - a.from.x;
-      const dirZ = a.to.z - a.from.z;
-      const tilt = Math.sin(Math.PI * t) * 0.16;
-      this.pawn.rotation.z = -Math.sign(dirX) * tilt * (Math.abs(dirX) > 0.1 ? 1 : 0);
-      this.pawn.rotation.x = Math.sign(dirZ) * tilt * (Math.abs(dirZ) > 0.1 ? 1 : 0);
+      if (a.isDrop) {
+        this.pawn.rotation.x = THREE.MathUtils.lerp(this.pawn.rotation.x, 0, Math.min(1, dt * 16));
+        this.pawn.rotation.z = THREE.MathUtils.lerp(this.pawn.rotation.z, 0, Math.min(1, dt * 16));
+      } else {
+        const dirX = a.to.x - a.from.x;
+        const dirZ = a.to.z - a.from.z;
+        const tilt = Math.sin(Math.PI * t) * 0.16;
+        this.pawn.rotation.z = -Math.sign(dirX) * tilt * (Math.abs(dirX) > 0.1 ? 1 : 0);
+        this.pawn.rotation.x = Math.sign(dirZ) * tilt * (Math.abs(dirZ) > 0.1 ? 1 : 0);
+      }
 
       if (t >= 1) {
         this.pawn.position.copy(a.to);
@@ -739,11 +1007,17 @@ export class BoardScene {
       return;
     }
 
-    // Gentle settle on active tile + breathing pulse for active ring
+    // Gentle settle + subtle hover invitation lift on active tile
     const activeTileY = this.tileGroups[this.activeIndex].position.y + TILE_H;
     const p = this.tilePositions[this.activeIndex];
-    this.pawn.position.set(p.x, activeTileY, p.z);
-    this.pawn.scale.set(1, 1, 1);
+    const hoverLift = this.hoveredPawn && !this.isRolling ? 0.08 : 0;
+    this.pawn.position.x = THREE.MathUtils.lerp(this.pawn.position.x, p.x, Math.min(1, dt * 14));
+    this.pawn.position.z = THREE.MathUtils.lerp(this.pawn.position.z, p.z, Math.min(1, dt * 14));
+    this.pawn.position.y = THREE.MathUtils.lerp(this.pawn.position.y, activeTileY + hoverLift, Math.min(1, dt * 12));
+    const targetScale = this.hoveredPawn && !this.isRolling ? 1.03 : 1;
+    this.pawn.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), Math.min(1, dt * 12));
+    this.pawn.rotation.x = THREE.MathUtils.lerp(this.pawn.rotation.x, 0, Math.min(1, dt * 12));
+    this.pawn.rotation.z = THREE.MathUtils.lerp(this.pawn.rotation.z, 0, Math.min(1, dt * 12));
 
     this.activeRing.position.set(p.x, activeTileY + 0.015, p.z);
     const pulse = this.reducedMotion ? 1 : 1 + Math.sin(this.elapsed * 3.1) * 0.05;
@@ -756,12 +1030,14 @@ export class BoardScene {
   _updateTilesAndRipples(dt) {
     this.tileGroups.forEach((group, idx) => {
       let targetY = BOARD_H + 0.01;
-      if (idx === this.hoveredTileIndex) {
+      if (this.dragMode === 'pawn' && idx === this.dragTargetTileIndex) {
+        targetY = BOARD_H + 0.085;
+      } else if (idx === this.hoveredTileIndex) {
         targetY = BOARD_H + 0.075;
       } else if (idx === this.activeIndex) {
         targetY = BOARD_H + 0.045;
       }
-      group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, Math.min(1, dt * 11));
+      group.position.y = THREE.MathUtils.lerp(group.position.y, targetY, Math.min(1, dt * 12));
     });
 
     for (let i = this.ripples.length - 1; i >= 0; i--) {
@@ -844,6 +1120,7 @@ export class BoardScene {
     this.disposed = true;
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('pointerup', this._onPointerUp);
+    window.removeEventListener('pointercancel', this._onPointerUp);
     this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
     this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
