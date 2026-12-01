@@ -65,19 +65,17 @@ export function createPawnMesh() {
     new THREE.Vector2(0.0, 0.12),
   ];
   const rimGeom = new THREE.LatheGeometry(rimProfile, 48);
-  const rimMat = new THREE.MeshPhysicalMaterial({
+  const rimMat = new THREE.MeshStandardMaterial({
     color: '#4A379D',
-    roughness: 0.28,
-    metalness: 0.04,
-    clearcoat: 0.6,
-    clearcoatRoughness: 0.22,
+    roughness: 0.84,
+    metalness: 0.0,
   });
   const rimMesh = new THREE.Mesh(rimGeom, rimMat);
   rimMesh.castShadow = true;
   rimMesh.receiveShadow = true;
   group.add(rimMesh);
 
-  // Main pawn body + collar + head in vibrant violet (#6A4FE0)
+  // Main pawn body + collar + head in matte painted-wood violet (#6A4FE0)
   const bodyProfile = [
     new THREE.Vector2(0.0, 0.115),
     new THREE.Vector2(0.425, 0.115),
@@ -103,12 +101,10 @@ export function createPawnMesh() {
     new THREE.Vector2(0.0, 1.61),
   ];
   const bodyGeom = new THREE.LatheGeometry(bodyProfile, 56);
-  const bodyMat = new THREE.MeshPhysicalMaterial({
+  const bodyMat = new THREE.MeshStandardMaterial({
     color: '#6A4FE0',
-    roughness: 0.22,
-    metalness: 0.02,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.15,
+    roughness: 0.78,
+    metalness: 0.0,
   });
   const bodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
   bodyMesh.castShadow = true;
@@ -155,7 +151,7 @@ function createRoundedBoxGeometry(size, radius, segments = 6) {
 }
 
 /**
- * Creates a tactile 3D violet die with crisp ivory pips on all 6 faces.
+ * Creates a tactile matte 3D violet wooden die with crisp ivory pips on all 6 faces.
  * Face mapping (opposite faces sum to 7):
  *   +Y = 5, -Y = 2, +Z = 1, -Z = 6, +X = 3, -X = 4
  */
@@ -163,12 +159,10 @@ export function createDieMesh(size = 0.68) {
   const group = new THREE.Group();
 
   const bodyGeom = createRoundedBoxGeometry(size, size * 0.19, 8);
-  const bodyMat = new THREE.MeshPhysicalMaterial({
+  const bodyMat = new THREE.MeshStandardMaterial({
     color: '#6A4FE0',
-    roughness: 0.24,
-    metalness: 0.03,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.14,
+    roughness: 0.76,
+    metalness: 0.0,
   });
   const body = new THREE.Mesh(bodyGeom, bodyMat);
   body.castShadow = true;
@@ -177,7 +171,7 @@ export function createDieMesh(size = 0.68) {
 
   const pipMat = new THREE.MeshStandardMaterial({
     color: '#FFFDF8',
-    roughness: 0.32,
+    roughness: 0.84,
     metalness: 0.0,
   });
 
@@ -286,8 +280,8 @@ export function createMeepleMesh(colorHex) {
 
   const mat = new THREE.MeshStandardMaterial({
     color: colorHex,
-    roughness: 0.48,
-    metalness: 0.02,
+    roughness: 0.80,
+    metalness: 0.0,
   });
 
   const mesh = new THREE.Mesh(geom, mat);
@@ -304,7 +298,8 @@ export function createGameBoxProp(width, depth, height, sideHex, coverTexture) {
 
   const baseMat = new THREE.MeshStandardMaterial({
     color: '#F4EFE6',
-    roughness: 0.72,
+    roughness: 0.88,
+    metalness: 0.0,
   });
   const baseMesh = new THREE.Mesh(
     new THREE.BoxGeometry(width * 0.96, height * 0.45, depth * 0.96),
@@ -317,11 +312,13 @@ export function createGameBoxProp(width, depth, height, sideHex, coverTexture) {
 
   const sideMat = new THREE.MeshStandardMaterial({
     color: sideHex,
-    roughness: 0.58,
+    roughness: 0.84,
+    metalness: 0.0,
   });
   const topMat = new THREE.MeshStandardMaterial({
     map: coverTexture,
-    roughness: 0.52,
+    roughness: 0.82,
+    metalness: 0.0,
   });
 
   const lidMaterials = [sideMat, sideMat, topMat, sideMat, sideMat, sideMat];

@@ -143,22 +143,22 @@ export class BoardScene {
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 65);
     this.cameraTarget = new THREE.Vector3(-2.35, 0.2, 0.1);
 
-    // Subtle procedural studio environment for rich PBR reflections on clearcoat pawn & die
+    // Subtle diffuse studio environment bounce (no glossy reflections)
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.34;
+    this.scene.environmentIntensity = 0.20;
     pmrem.dispose();
   }
 
   _initLights() {
     // Warm sunlit sky + oak wood bounce
-    const hemi = new THREE.HemisphereLight('#FFFDF7', '#C9A277', 0.64);
+    const hemi = new THREE.HemisphereLight('#FFFDF7', '#C9A277', 0.74);
     hemi.position.set(0, 12, 0);
     this.scene.add(hemi);
 
     // Main warm living-room window sunlight
-    const keyLight = new THREE.DirectionalLight('#FFF0D6', 1.48);
+    const keyLight = new THREE.DirectionalLight('#FFF0D6', 1.52);
     keyLight.position.set(-7.5, 13.5, 7.2);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
@@ -176,12 +176,12 @@ export class BoardScene {
     this.scene.add(keyLight);
 
     // Gentle cool fill light to enrich shadows without muddying colors
-    const fillLight = new THREE.DirectionalLight('#C8D4FF', 0.36);
+    const fillLight = new THREE.DirectionalLight('#C8D4FF', 0.38);
     fillLight.position.set(8, 6, -6);
     this.scene.add(fillLight);
 
-    // Warm rim light behind the board to catch bevels & pawn silhouette
-    const rimLight = new THREE.DirectionalLight('#FFE2BD', 0.32);
+    // Warm rim light behind the board to catch soft matte bevels & pawn silhouette
+    const rimLight = new THREE.DirectionalLight('#FFE2BD', 0.34);
     rimLight.position.set(2, 5.5, -9);
     this.scene.add(rimLight);
   }
@@ -193,8 +193,8 @@ export class BoardScene {
       map,
       bumpMap,
       bumpScale: 0.022,
-      roughness: 0.78,
-      metalness: 0.02,
+      roughness: 0.88,
+      metalness: 0.0,
     });
     const table = new THREE.Mesh(tableGeom, tableMat);
     table.rotation.x = -Math.PI / 2;
@@ -209,14 +209,12 @@ export class BoardScene {
 
     const linenBump = createLinenCardboardBump();
 
-    // 1. Thick deep-navy outer board casing (#23245C) matching marque.svg
+    // 1. Thick matte deep-navy outer board casing (#23245C) matching marque.svg
     const baseGeom = createBeveledPlateGeometry(6.24, 5.34, BOARD_H, 0.56, 0.06, 0.045);
-    const baseMat = new THREE.MeshPhysicalMaterial({
+    const baseMat = new THREE.MeshStandardMaterial({
       color: '#23245C',
-      roughness: 0.44,
-      metalness: 0.06,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.4,
+      roughness: 0.82,
+      metalness: 0.0,
     });
     const baseMesh = new THREE.Mesh(baseGeom, baseMat);
     baseMesh.castShadow = true;
@@ -228,9 +226,9 @@ export class BoardScene {
     const topMat = new THREE.MeshStandardMaterial({
       color: '#F2F4F9',
       bumpMap: linenBump,
-      bumpScale: 0.006,
-      roughness: 0.74,
-      metalness: 0.01,
+      bumpScale: 0.008,
+      roughness: 0.90,
+      metalness: 0.0,
     });
     const topMesh = new THREE.Mesh(topGeom, topMat);
     topMesh.position.y = BOARD_H - 0.055;
@@ -238,12 +236,12 @@ export class BoardScene {
     topMesh.receiveShadow = true;
     this.boardGroup.add(topMesh);
 
-    // 3. Center recessed dice tray (col 0, row 0)
+    // 3. Center recessed matte felt dice tray (col 0, row 0)
     const trayTex = createCenterTrayTexture();
     const trayGeom = createBeveledPlateGeometry(1.56, 1.26, 0.032, 0.24, 0.018, 0.012);
     const trayMat = new THREE.MeshStandardMaterial({
       color: '#E4E7F1',
-      roughness: 0.88,
+      roughness: 0.95,
       metalness: 0.0,
     });
     const trayMesh = new THREE.Mesh(trayGeom, trayMat);
@@ -259,7 +257,7 @@ export class BoardScene {
     trayDecal.position.y = BOARD_H + 0.042;
     this.boardGroup.add(trayDecal);
 
-    // 4. The 8 colored rounded tiles around the perimeter
+    // 4. The 8 matte linen-embossed colored rounded tiles around the perimeter
     const tileGeom = createBeveledPlateGeometry(1.52, 1.22, TILE_H, 0.24, 0.03, 0.024);
     const richTileColors = {
       coral: '#F14B53',
@@ -274,14 +272,12 @@ export class BoardScene {
       const z = feature.tilePos.row * STEP_Z;
       tileGroup.position.set(x, BOARD_H + 0.01, z);
 
-      const tileMat = new THREE.MeshPhysicalMaterial({
+      const tileMat = new THREE.MeshStandardMaterial({
         color: richTileColors[feature.colorKey] || feature.hex,
         bumpMap: linenBump,
-        bumpScale: 0.005,
-        roughness: 0.44,
-        metalness: 0.01,
-        clearcoat: 0.16,
-        clearcoatRoughness: 0.34,
+        bumpScale: 0.008,
+        roughness: 0.84,
+        metalness: 0.0,
       });
 
       const tileMesh = new THREE.Mesh(tileGeom, tileMat);
@@ -379,11 +375,11 @@ export class BoardScene {
     meepleCoral.rotation.y = 0.62;
     this.propsGroup.add(meepleCoral);
 
-    // 3. Small stack of wooden scoring tokens tucked neatly near back-center-left
+    // 3. Small stack of matte painted wooden scoring tokens tucked neatly near back-center-left
     const tokenColors = ['#2E5FD4', '#F6BA28', '#F14B53'];
     const tokenGeom = new THREE.CylinderGeometry(0.26, 0.26, 0.11, 32);
     tokenColors.forEach((col, i) => {
-      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.48 });
+      const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.82, metalness: 0.0 });
       const token = new THREE.Mesh(tokenGeom, mat);
       token.position.set(-1.35 + (i === 2 ? 0.04 : 0), 0.055 + i * 0.112, -3.65 - (i === 1 ? 0.03 : 0));
       token.castShadow = true;
@@ -393,7 +389,7 @@ export class BoardScene {
 
     const looseToken = new THREE.Mesh(
       tokenGeom,
-      new THREE.MeshStandardMaterial({ color: '#1DB197', roughness: 0.48 })
+      new THREE.MeshStandardMaterial({ color: '#1DB197', roughness: 0.82, metalness: 0.0 })
     );
     looseToken.position.set(3.25, 0.055, 2.55);
     looseToken.castShadow = true;
