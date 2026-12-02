@@ -104,10 +104,10 @@ export const FEATURES = [
   {
     id: 'picker',
     step: 7,
-    tag: 'Pioche maligne',
+    tag: 'Choix malin',
     name: 'On joue à quoi\u00A0?',
     description:
-      'Dis qui est autour de la table et combien de temps vous avez. L’app pioche la bonne boîte, chez toi ou chez tes amis.',
+      'Dis qui est là et le temps devant vous. L’app te propose 3 idées ou tire au sort la bonne boîte, chez toi ou chez tes amis.',
     colorKey: 'teal',
     hex: '#2FC0A6',
     inkHex: '#FFFFFF',
@@ -115,8 +115,8 @@ export const FEATURES = [
     icon: 'pick',
     screenshot: '/captures/04-on-joue-a-quoi.webp',
     cropY: 38,
-    alt: 'Une pioche de jeux : Catan est proposé pour quatre joueurs.',
-    caption: 'Quatre joueurs, trente jeux dans la pioche.',
+    alt: 'Des idées de jeux : Catan est proposé pour quatre joueurs.',
+    caption: 'Quatre joueurs, trente jeux au choix.',
   },
   {
     id: 'friends',
@@ -149,7 +149,7 @@ export const SHOWCASE_SCREENS = [
     src: '/captures/04-on-joue-a-quoi.webp',
     alt: 'Écran On joue à quoi ?',
     title: 'On joue à quoi ?',
-    caption: 'Quatre joueurs, trente jeux dans la pioche.',
+    caption: 'Quatre joueurs, trente jeux au choix.',
     accent: 'teal',
   },
   {
