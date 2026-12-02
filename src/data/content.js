@@ -17,7 +17,7 @@ export const DELUXE_COLORS = [
 export const FREE_PERKS = [
   'Scan de code-barres en rafale & ajout rapide dès l’arrivée',
   'Collection illimitée, coups de cœur et liste d’envies secrète',
-  'Partage entre amis, pioche « On joue à quoi ? » et soirées avec vote',
+  'Partage entre amis, « On joue à quoi ? » et soirées avec vote',
   'Suivi des prêts, historique des parties, face-à-face et mode sombre',
   'Collection partagée à 2 (en couple ou en coloc)',
 ];
@@ -26,6 +26,10 @@ export const DELUXE_PERKS = [
   {
     title: 'Partie en direct',
     detail: 'Scores, chrono et tirage partagés en temps réel autour de la table, même avec des invités sans l’app.',
+  },
+  {
+    title: 'Partagé en famille (jusqu’à 10)',
+    detail: 'Un seul abonnement débloque toute l’Édition Deluxe (parties en direct, couleurs, stats, étagères…) pour toute ta collection partagée.',
   },
   {
     title: 'Stats avancées',
@@ -38,10 +42,6 @@ export const DELUXE_PERKS = [
   {
     title: 'Valeur & coût par partie',
     detail: 'Note le prix payé (visible uniquement par toi) et suis la valeur de ta ludothèque.',
-  },
-  {
-    title: 'Collection partagée à plus de 2',
-    detail: 'Réunis la ludothèque de toute la famille ou de ton groupe de jeu.',
   },
   {
     title: '6 couleurs exclusives & badge Deluxe',
