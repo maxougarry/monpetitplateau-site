@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "og": "node scripts/og-image.mjs"
   },
   "dependencies": {
     "three": "^0.174.0"

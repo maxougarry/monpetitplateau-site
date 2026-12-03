@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon Petit Plateau · image de partage</title>
+<!-- Source de public/og-image.png (1200 × 630), l'aperçu affiché quand on partage un lien du site
+     (WhatsApp, Messenger, Instagram, X, Slack…). Rendu : `npm run og` (voir scripts/og-image.mjs). -->
+<style>
+  @font-face { font-family: 'Baloo 2'; font-weight: 600 800; src: url('../public/polices/baloo-2.woff2') format('woff2'); }
+  @font-face { font-family: 'Nunito Sans'; font-weight: 400 700; src: url('../public/polices/nunito-sans.woff2') format('woff2'); }
+  html, body { margin: 0; padding: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .canvas {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    background: radial-gradient(circle at 86% 18%, #ECE8FD 0, #ECE8FD 210px, transparent 211px),
+                radial-gradient(circle at 70% 118%, #F3ECE0 0, #F3ECE0 260px, transparent 261px),
+                #FBF7F0;
+    font-family: 'Nunito Sans', system-ui, sans-serif;
+  }
+  .left { position: absolute; left: 72px; top: 0; bottom: 0; width: 640px;
+          display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 20px; }
+  .brand img { width: 128px; height: 128px; }
+  .brand p { margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800;
+             font-size: 72px; line-height: .92; color: #23245C; letter-spacing: -1px; padding-top: 14px; }
+  .tagline { margin: 30px 0 0; font-family: 'Baloo 2', sans-serif; font-weight: 800;
+             font-size: 50px; line-height: 1.05; color: #6A4FE0; }
+  .points { margin: 28px 0 0; padding: 0; list-style: none; display: flex; gap: 12px; flex-wrap: wrap; }
+  .points li { font-weight: 700; font-size: 23px; color: #23245C; background: #FFFFFF;
+               border: 2px solid rgba(35, 36, 92, .10); border-radius: 999px; padding: 9px 20px; }
+  .foot { margin: 30px 0 0; font-weight: 700; font-size: 22px; color: #5C5968; }
+  .phone { position: absolute; right: 86px; top: 46px; width: 320px; height: 680px;
+           border-radius: 46px; background: #23245C; padding: 12px;
+           box-shadow: 0 30px 60px rgba(35, 36, 92, .28); transform: rotate(6deg); }
+  .phone .screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #fff; }
+  .phone .screen img { width: 100%; display: block; }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="left">
+      <div class="brand">
+        <img src="../public/marque.svg" alt="">
+        <p>Mon Petit<br>Plateau</p>
+      </div>
+      <p class="tagline">Ce soir, on joue à quoi&nbsp;?</p>
+      <ul class="points">
+        <li>Scanne tes jeux</li>
+        <li>Partage avec tes amis</li>
+        <li>Prête sans perdre le fil</li>
+      </ul>
+      <p class="foot">Gratuit · Sans pub · iPhone &amp; Android</p>
+    </div>
+    <div class="phone"><div class="screen"><img src="../public/captures/01-collection.webp" alt=""></div></div>
+  </div>
+</body>
+</html>

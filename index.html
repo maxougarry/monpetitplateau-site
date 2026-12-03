@@ -3,17 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Mon Petit Plateau — Ta ludothèque de jeux de société entre amis</title>
-  <meta name="description" content="Scanne tes jeux de société, partage ta collection avec tes amis, prête tes boîtes et choisis en deux secondes à quoi jouer ce soir.">
+  <title>Mon Petit Plateau · L’appli pour gérer ta collection de jeux de société</title>
+  <meta name="description" content="Application gratuite pour iPhone et Android : scanne tes jeux de société, partage ta ludothèque avec tes amis, suis tes prêts et choisis en deux secondes à quoi jouer ce soir.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#FBF7F0">
   <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
   <meta property="og:site_name" content="Mon Petit Plateau">
   <meta property="og:title" content="Mon Petit Plateau : ce soir, on joue à quoi ?">
-  <meta property="og:description" content="Scanne tes jeux de société, partage ta collection et prête tes boîtes aux amis.">
+  <meta property="og:description" content="Scanne tes jeux de société, partage ta collection et prête tes boîtes aux amis. Gratuit, sans pub, sur iPhone et Android.">
   <meta property="og:url" content="https://monpetitplateau.app/">
-  <meta property="og:image" content="https://monpetitplateau.app/icone-512.png">
+  <meta property="og:image" content="https://monpetitplateau.app/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Mon Petit Plateau : ta collection de jeux de société dans la poche, sur iPhone et Android.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mon Petit Plateau : ce soir, on joue à quoi ?">
+  <meta name="twitter:description" content="Scanne tes jeux de société, partage ta collection et prête tes boîtes aux amis.">
+  <meta name="twitter:image" content="https://monpetitplateau.app/og-image.png">
+  <!-- Bandeau « Ouvrir dans l'App Store » de Safari sur iPhone -->
+  <meta name="apple-itunes-app" content="app-id=6832738752">
   <link rel="canonical" href="https://monpetitplateau.app/">
   <link rel="icon" href="/icone-512.png">
+  <link rel="apple-touch-icon" href="/icone-512.png">
+  <!-- Données structurées (app, éditeur, site, FAQ), générées depuis src/data/ par src/seo/prerender.js -->
+  <script type="application/ld+json">
+<!--prerender:json-ld-->
+  </script>
   <link rel="preload" href="/polices/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/polices/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -31,6 +47,7 @@
         <a href="#explorer">Le plateau</a>
         <a href="#ecrans">L’app</a>
         <a href="#deluxe">Deluxe</a>
+        <a href="#questions">Questions</a>
         <a href="#pacte">Engagements</a>
       </nav>
 
@@ -249,7 +266,9 @@
               <h3>Version gratuite</h3>
               <p class="plan-price"><strong>0 €</strong> <span>pour toujours</span></p>
             </div>
-            <ul class="perk-list" id="deluxe-free-list"></ul>
+            <ul class="perk-list" id="deluxe-free-list">
+<!--prerender:free-perks-->
+            </ul>
             <p class="plan-foot-note">Sans publicité, sans limite de boîtes, sur iOS et Android.</p>
           </article>
 
@@ -261,7 +280,9 @@
               <p class="plan-intro">Toutes les fonctions gratuites, plus :</p>
             </div>
 
-            <ul class="deluxe-perks" id="deluxe-perks-list"></ul>
+            <ul class="deluxe-perks" id="deluxe-perks-list">
+<!--prerender:deluxe-perks-->
+            </ul>
 
             <!-- Aperçu interactif des 6 couleurs exclusives sur le pion 3D -->
             <div class="deluxe-palette">
@@ -274,7 +295,9 @@
             </div>
 
             <!-- Les 3 formules transparentes -->
-            <div class="deluxe-offers" id="deluxe-plans"></div>
+            <div class="deluxe-offers" id="deluxe-plans">
+<!--prerender:deluxe-plans-->
+            </div>
 
             <p class="plan-legal">
               Renouvellement automatique pour les formules mensuelle et annuelle, résiliable à tout moment depuis l’App Store ou Google Play.
@@ -292,7 +315,22 @@
           <h2 id="updates-heading">Les dernières nouveautés de l’app</h2>
           <p class="section-sub">Mon Petit Plateau grandit au fil de vos retours et de vos soirées jeux.</p>
         </div>
-        <ol class="updates-grid" id="updates-grid"></ol>
+        <ol class="updates-grid" id="updates-grid">
+<!--prerender:updates-->
+        </ol>
+      </div>
+    </section>
+
+    <!-- Questions fréquentes (alimentées depuis src/data/faq.js, reprises dans les données structurées) -->
+    <section class="faq-section" id="questions" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-eyebrow">Questions fréquentes</p>
+          <h2 id="faq-heading">Tout savoir sur Mon Petit Plateau</h2>
+        </div>
+        <div class="faq-list">
+<!--prerender:faq-->
+        </div>
       </div>
     </section>
 
