@@ -1,0 +1,155 @@
+/**
+ * Rendu statique, au moment du build, de tout le texte du site qui vient de src/data/.
+ *
+ * Avant, ces listes étaient remplies par JavaScript dans le navigateur : les robots qui n'exécutent pas
+ * le JS (la plupart des robots d'IA, et Google en première passe) voyaient des <ul> vides. Elles sont
+ * maintenant écrites directement dans le HTML par le plugin de vite.config.js, et main.js ne fait plus
+ * que l'interactif (dé, pion, nuancier).
+ *
+ * Fonctions pures : chaîne de données → chaîne HTML. Aucun accès au DOM.
+ */
+import { FREE_PERKS, DELUXE_PERKS, DELUXE_PLANS, APP_UPDATES } from '../data/content.js';
+import { FEATURES } from '../data/features.js';
+import { FAQ } from '../data/faq.js';
+
+export const SITE_URL = 'https://monpetitplateau.app/';
+export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.monpetitplateau.app';
+export const APP_STORE_URL = 'https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752';
+export const APP_STORE_ID = '6832738752';
+
+/**
+ * Comptes de la marque sur les réseaux (Instagram, TikTok…), à ajouter ici dès qu'ils existent :
+ * ils partent dans `sameAs` des données structurées, ce qui aide Google et les IA à relier ces comptes
+ * à l'app. Mettre l'URL complète du profil, par ex. 'https://www.instagram.com/monpetitplateau/'.
+ */
+export const SOCIAL_PROFILES = [];
+
+export function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function renderFreePerks() {
+  return FREE_PERKS.map((text) => `<li>${escapeHtml(text)}</li>`).join('\n');
+}
+
+export function renderDeluxePerks() {
+  return DELUXE_PERKS.map(
+    ({ title, detail }) => `<li><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></li>`,
+  ).join('\n');
+}
+
+export function renderDeluxePlans() {
+  return DELUXE_PLANS.map(
+    (plan) => `<div class="offer-pill${plan.featured ? ' offer-pill--featured' : ''}">
+  <span class="offer-label">${escapeHtml(plan.label)}</span>
+  <strong class="offer-price">${escapeHtml(plan.price)}</strong>
+  <span class="offer-unit">${escapeHtml(plan.unit)}</span>
+  <small class="offer-note">${escapeHtml(plan.note)}</small>
+</div>`,
+  ).join('\n');
+}
+
+export function renderUpdates() {
+  return APP_UPDATES.map(
+    (item) => `<li class="update-card">
+  <div class="update-meta">
+    <span class="update-version">v${escapeHtml(item.version)}</span>
+    <span class="update-tag">${escapeHtml(item.tag)}</span>
+  </div>
+  <h3>${escapeHtml(item.title)}</h3>
+  <p>${escapeHtml(item.summary)}</p>
+</li>`,
+  ).join('\n');
+}
+
+export function renderFaq() {
+  return FAQ.map(
+    ({ q, a }) => `<details class="faq-item">
+  <summary><h3>${escapeHtml(q)}</h3></summary>
+  <p>${escapeHtml(a)}</p>
+</details>`,
+  ).join('\n');
+}
+
+/** Données structurées schema.org : l'app, l'éditeur, le site et la FAQ, en un seul graphe. */
+export function buildJsonLd() {
+  const organization = {
+    '@type': 'Organization',
+    '@id': `${SITE_URL}#organisation`,
+    name: 'Mon Petit Plateau',
+    url: SITE_URL,
+    logo: `${SITE_URL}icone-512.png`,
+    email: 'contact@monpetitplateau.app',
+    ...(SOCIAL_PROFILES.length ? { sameAs: SOCIAL_PROFILES } : {}),
+  };
+  const app = {
+    '@type': 'MobileApplication',
+    '@id': `${SITE_URL}#app`,
+    name: 'Mon Petit Plateau',
+    url: SITE_URL,
+    description:
+      'Application mobile gratuite pour lister sa collection de jeux de société en scannant les codes-barres, la partager avec ses amis, suivre ses prêts, organiser des soirées jeux et choisir à quoi jouer.',
+    applicationCategory: 'LifestyleApplication',
+    applicationSubCategory: 'Gestion de collection de jeux de société',
+    operatingSystem: 'iOS, Android',
+    inLanguage: 'fr',
+    image: `${SITE_URL}og-image.png`,
+    screenshot: FEATURES.filter((f) => f.screenshot).map((f) => `${SITE_URL}${f.screenshot.replace(/^\//, '')}`),
+    featureList: FEATURES.map((f) => `${f.name.replace(/ /g, ' ')} : ${f.description.replace(/ /g, ' ')}`),
+    installUrl: [PLAY_URL, APP_STORE_URL],
+    sameAs: [PLAY_URL, APP_STORE_URL],
+    publisher: { '@id': `${SITE_URL}#organisation` },
+    offers: [
+      { '@type': 'Offer', name: 'Gratuit', price: '0', priceCurrency: 'EUR' },
+      ...DELUXE_PLANS.map((plan) => ({
+        '@type': 'Offer',
+        name: `Édition Deluxe · ${plan.label}`,
+        // « 2,99 € » → « 2.99 »
+        price: plan.price.replace(/[^\d,]/g, '').replace(',', '.'),
+        priceCurrency: 'EUR',
+      })),
+    ],
+  };
+  const website = {
+    '@type': 'WebSite',
+    '@id': `${SITE_URL}#site`,
+    name: 'Mon Petit Plateau',
+    url: SITE_URL,
+    inLanguage: 'fr-FR',
+    publisher: { '@id': `${SITE_URL}#organisation` },
+  };
+  const faq = {
+    '@type': 'FAQPage',
+    '@id': `${SITE_URL}#faq`,
+    mainEntity: FAQ.map(({ q, a }) => ({
+      '@type': 'Question',
+      name: q.replace(/ /g, ' '),
+      acceptedAnswer: { '@type': 'Answer', text: a.replace(/ /g, ' ') },
+    })),
+  };
+  // `<` échappé pour qu'aucun texte ne puisse fermer la balise <script>.
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': [organization, website, app, faq] }, null, 2)
+    .replace(/</g, '\\u003c');
+}
+
+/** Contenu de chaque emplacement <!--prerender:NOM--> de index.html. */
+export const SLOTS = {
+  'free-perks': renderFreePerks,
+  'deluxe-perks': renderDeluxePerks,
+  'deluxe-plans': renderDeluxePlans,
+  updates: renderUpdates,
+  faq: renderFaq,
+  'json-ld': buildJsonLd,
+};
+
+export function prerender(html) {
+  return html.replace(/<!--prerender:([a-z-]+)-->/g, (match, name) => {
+    const slot = SLOTS[name];
+    if (!slot) throw new Error(`Emplacement de pré-rendu inconnu : ${name}`);
+    return slot();
+  });
+}

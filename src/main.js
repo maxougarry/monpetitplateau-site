@@ -1,12 +1,6 @@
 import './styles/main.css';
 import { FEATURES } from './data/features.js';
-import {
-  DELUXE_COLORS,
-  FREE_PERKS,
-  DELUXE_PERKS,
-  DELUXE_PLANS,
-  APP_UPDATES,
-} from './data/content.js';
+import { DELUXE_COLORS } from './data/content.js';
 import { BoardScene } from './scene/BoardScene.js';
 
 const DIE_FACES = {
@@ -165,45 +159,9 @@ function initApp() {
     }, 520);
   }
 
-  // Render Édition Deluxe & App Updates sections from src/data/content.js
+  // Le texte de l'Édition Deluxe, des nouveautés et de la FAQ est écrit dans le HTML au build
+  // (src/seo/prerender.js). Ici, seulement l'interactif : le nuancier de couleurs du pion.
   function renderEditorialSections() {
-    const freeList = document.getElementById('deluxe-free-list');
-    if (freeList) {
-      FREE_PERKS.forEach((text) => {
-        const li = document.createElement('li');
-        li.textContent = text;
-        freeList.appendChild(li);
-      });
-    }
-
-    const deluxeList = document.getElementById('deluxe-perks-list');
-    if (deluxeList) {
-      DELUXE_PERKS.forEach(({ title, detail }) => {
-        const li = document.createElement('li');
-        const strong = document.createElement('strong');
-        strong.textContent = title;
-        const span = document.createElement('span');
-        span.textContent = detail;
-        li.append(strong, span);
-        deluxeList.appendChild(li);
-      });
-    }
-
-    const plansWrap = document.getElementById('deluxe-plans');
-    if (plansWrap) {
-      DELUXE_PLANS.forEach((plan) => {
-        const card = document.createElement('div');
-        card.className = `offer-pill${plan.featured ? ' offer-pill--featured' : ''}`;
-        card.innerHTML = `
-          <span class="offer-label">${plan.label}</span>
-          <strong class="offer-price">${plan.price}</strong>
-          <span class="offer-unit">${plan.unit}</span>
-          <small class="offer-note">${plan.note}</small>
-        `;
-        plansWrap.appendChild(card);
-      });
-    }
-
     const swatchesWrap = document.getElementById('deluxe-swatches');
     const swatchCaption = document.getElementById('swatch-caption');
     if (swatchesWrap && swatchCaption) {
@@ -227,23 +185,6 @@ function initApp() {
         });
         swatchesWrap.appendChild(btn);
         return btn;
-      });
-    }
-
-    const updatesGrid = document.getElementById('updates-grid');
-    if (updatesGrid) {
-      APP_UPDATES.forEach((item) => {
-        const li = document.createElement('li');
-        li.className = 'update-card';
-        li.innerHTML = `
-          <div class="update-meta">
-            <span class="update-version">v${item.version}</span>
-            <span class="update-tag">${item.tag}</span>
-          </div>
-          <h3>${item.title}</h3>
-          <p>${item.summary}</p>
-        `;
-        updatesGrid.appendChild(li);
       });
     }
   }

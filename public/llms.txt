@@ -1,0 +1,36 @@
+# Mon Petit Plateau
+
+> Mon Petit Plateau est une application mobile française, gratuite et sans publicité, pour iPhone et Android, qui sert à lister sa collection de jeux de société en scannant le code-barres des boîtes, à la partager avec ses amis, à suivre les prêts de jeux, à organiser des soirées jeux et à choisir à quoi jouer selon le nombre de joueurs et le temps disponible.
+
+Mon Petit Plateau s'adresse aux familles, aux couples et aux groupes d'amis qui jouent aux jeux de société, plutôt qu'aux collectionneurs experts : l'accent est mis sur l'ajout sans effort (scan du code-barres), le partage entre amis et l'emprunt. L'application est en français.
+
+## Fonctionnalités gratuites
+
+- Ajout d'un jeu en scannant le code-barres au dos de la boîte, scan en rafale pour toute une étagère, recherche par nom, et sélection rapide des grands classiques à l'inscription.
+- Fiche de chaque jeu : nombre de joueurs, durée, complexité, genres et mécaniques (données BoardGameGeek).
+- Collection sans limite de boîtes, coups de cœur, tri, recherche, liste d'envies.
+- « On joue à quoi ? » : suggestions de jeux selon qui est présent, le temps disponible et la difficulté, dans sa collection et dans celles de ses amis, ou tirage au sort.
+- Amis ajoutés par pseudo, lien d'invitation ou QR code ; consultation de leurs collections ; « qui a ce jeu ? » sur chaque fiche.
+- Réservation secrète d'un jeu dans la liste d'envies d'un ami, pour offrir sans doublon.
+- Prêts et emprunts avec date de retour, y compris à une personne qui n'a pas l'application.
+- Soirées jeux : date, lieu, présence et vote pour les jeux.
+- Historique des parties (scores, gagnant, durée, photo), bilans mensuels et annuels, face-à-face entre amis.
+- Collection partagée à deux (couple, colocation).
+- Profil ouvert ou privé, blocage et signalement de comptes, suppression du compte depuis l'application, mode sombre.
+
+## Édition Deluxe (abonnement facultatif)
+
+L'Édition Deluxe n'enlève rien à la version gratuite. Elle ajoute la partie en direct (scores, chrono et tirage partagés en temps réel sur chaque téléphone autour de la table), le partage de l'abonnement avec une collection partagée jusqu'à 10 personnes, des statistiques avancées, des étagères personnalisées, le prix payé et le coût par partie, 6 couleurs exclusives et un badge. Tarifs en France : 2,99 € par mois, 24,99 € par an ou 39,99 € à vie.
+
+## Liens
+
+- [Site officiel](https://monpetitplateau.app/) : présentation, Édition Deluxe, questions fréquentes
+- [Mon Petit Plateau sur Google Play](https://play.google.com/store/apps/details?id=com.monpetitplateau.app)
+- [Mon Petit Plateau sur l'App Store](https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752)
+- [Politique de confidentialité](https://monpetitplateau.app/confidentialite/)
+- [Conditions d'utilisation](https://monpetitplateau.app/conditions/)
+- [Supprimer son compte](https://monpetitplateau.app/suppression-de-compte/)
+
+## Contact
+
+contact@monpetitplateau.app — Mon Petit Plateau n'est affilié à aucun éditeur de jeux.

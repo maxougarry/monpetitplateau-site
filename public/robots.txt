@@ -1,0 +1,9 @@
+# Mon Petit Plateau — https://monpetitplateau.app
+# Tout le site est ouvert aux moteurs de recherche et aux robots des assistants IA
+# (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended…).
+# Les pages d'invitation (/invite/, /test/invite/) portent leur propre <meta name="robots" content="noindex">.
+
+User-agent: *
+Allow: /
+
+Sitemap: https://monpetitplateau.app/sitemap.xml
