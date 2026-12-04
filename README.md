@@ -32,7 +32,11 @@ Dans **Settings → Pages → Build and deployment → Source**, choisir **GitHu
 - **Données structurées** (`<script type="application/ld+json">`) : l'app, l'éditeur, le site et la FAQ, générés
   depuis les mêmes données. Comptes Instagram/TikTok : les ajouter dans `SOCIAL_PROFILES` (`src/seo/prerender.js`).
   Pas de note moyenne tant que les stores n'en affichent pas : Google sanctionne une note inventée.
-- **`public/robots.txt`, `public/sitemap.xml`** (mettre `<lastmod>` à jour quand une page change), **`public/llms.txt`**
+- **Pages de contenu** (guides, presse) : un fichier par page dans `src/pages/`, listé dans `src/pages/index.js`,
+  rendu au build par `src/seo/pages.js` (gabarit, données structurées Article/FAQ/fil d'Ariane) vers
+  `dist/<slug>/index.html`. Ne décrire que ce qui est publié sur les stores ; changer `updated` quand le texte change.
+  Les voir en local : `npm run build && npm run preview`.
+- **`sitemap.xml`** : généré au build (pages légales + pages de contenu, `src/seo/pages.js`). **`public/robots.txt`**, **`public/llms.txt`**
   (résumé de l'app pour les assistants IA : le tenir aligné avec la FAQ).
 - **Image de partage** `public/og-image.png` (1200 × 630) : source `scripts/og-image.html`, rendu `npm run og`.
 - Vérifier après déploiement : <https://search.google.com/test/rich-results>, <https://www.opengraph.xyz/>.
