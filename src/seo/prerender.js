@@ -11,6 +11,7 @@
 import { FREE_PERKS, DELUXE_PERKS, DELUXE_PLANS, APP_UPDATES } from '../data/content.js';
 import { FEATURES } from '../data/features.js';
 import { FAQ } from '../data/faq.js';
+import { PAGES } from '../pages/index.js';
 
 export const SITE_URL = 'https://monpetitplateau.app/';
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.monpetitplateau.app';
@@ -155,7 +156,13 @@ export const SLOTS = {
   updates: renderUpdates,
   faq: renderFaq,
   'json-ld': buildJsonLd,
+  guides: renderGuideLinks,
 };
+
+/** Liens vers les pages de contenu, pour le pied de page de l'accueil. */
+export function renderGuideLinks() {
+  return PAGES.map((p) => `<li><a href="/${p.slug}/">${escapeHtml(p.menu || p.h1)}</a></li>`).join('\n');
+}
 
 export function prerender(html) {
   return html.replace(/<!--prerender:([a-z-]+)-->/g, (match, name) => {
