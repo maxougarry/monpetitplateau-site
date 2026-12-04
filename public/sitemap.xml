@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Mettre à jour <lastmod> quand le contenu d'une page change vraiment. -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://monpetitplateau.app/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>https://monpetitplateau.app/confidentialite/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://monpetitplateau.app/conditions/</loc><lastmod>2026-12-02</lastmod></url>
-  <url><loc>https://monpetitplateau.app/mentions-legales/</loc></url>
-  <url><loc>https://monpetitplateau.app/suppression-de-compte/</loc></url>
-</urlset>
