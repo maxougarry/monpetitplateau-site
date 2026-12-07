@@ -1150,10 +1150,62 @@ a {
   color: var(--ink);
 }
 
-.deluxe-perks span {
+.deluxe-perks .deluxe-perk-detail {
   font-size: 14.5px;
   line-height: 1.45;
   color: var(--muted);
+}
+
+.deluxe-perks .deluxe-perk--featured {
+  grid-column: 1 / -1;
+  background: rgba(106, 79, 224, 0.06);
+  border: 1.5px solid rgba(106, 79, 224, 0.24);
+  border-radius: 18px;
+  padding: 15px 16px;
+  gap: 8px;
+}
+
+.deluxe-perk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.deluxe-perk-head strong {
+  font-size: 18px;
+}
+
+.deluxe-perk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--violet);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.deluxe-perk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.deluxe-perk-chips span {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid rgba(35, 36, 92, 0.11);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 /* Interactive 6 Deluxe Pawn Color Swatches */

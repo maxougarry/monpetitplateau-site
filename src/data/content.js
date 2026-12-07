@@ -15,7 +15,7 @@ export const DELUXE_COLORS = [
 ];
 
 export const FREE_PERKS = [
-  'Scan de code-barres en rafale & ajout rapide dès l’arrivée',
+  'Scan de code-barres en rafale, ajout rapide dès l’arrivée & proposition de jeu manquant',
   'Collection illimitée, coups de cœur et liste d’envies secrète',
   'Partage entre amis, « On joue à quoi ? » et soirées avec vote',
   'Suivi des prêts, historique des parties, face-à-face et mode sombre',
@@ -24,12 +24,20 @@ export const FREE_PERKS = [
 
 export const DELUXE_PERKS = [
   {
+    title: 'Assistant règles IA',
+    badge: 'Nouveau',
+    featured: true,
+    detail:
+      'Un doute en pleine partie ? Importe le livret de règles (PDF ou photos) et pose ta question à l’écrit, au micro ou avec une photo du plateau : l’app tranche sans quitter la table.',
+    chips: ['Au micro', 'Photo du plateau', 'Livret PDF / photos'],
+  },
+  {
     title: 'Partie en direct',
     detail: 'Scores, chrono et tirage partagés en temps réel autour de la table, même avec des invités sans l’app.',
   },
   {
     title: 'Partagé en famille (jusqu’à 10)',
-    detail: 'Un seul abonnement débloque toute l’Édition Deluxe (parties en direct, couleurs, stats, étagères…) pour toute ta collection partagée.',
+    detail: 'Un seul abonnement débloque toute l’Édition Deluxe (assistant IA, parties en direct, couleurs, stats, étagères…) pour toute ta collection partagée.',
   },
   {
     title: 'Stats avancées',
@@ -37,11 +45,11 @@ export const DELUXE_PERKS = [
   },
   {
     title: 'Étagères perso',
-    detail: 'Classe tes boîtes comme chez toi : « Apéro », « Enfants », « À vendre »…',
+    detail: 'Classe tes boîtes comme chez toi (« Apéro », « Enfants », « À vendre »…) dès le scan.',
   },
   {
     title: 'Valeur & coût par partie',
-    detail: 'Note le prix payé (visible uniquement par toi) et suis la valeur de ta ludothèque.',
+    detail: 'Note le prix payé (visible uniquement par toi) et suis la valeur de ta ludothèque et ton coût par partie.',
   },
   {
     title: '6 couleurs exclusives & badge Deluxe',
@@ -82,24 +90,24 @@ export const DELUXE_PLANS = [
  */
 export const APP_UPDATES = [
   {
-    version: '1.1',
+    version: '1.2',
     tag: 'Nouveau',
-    title: 'Édition Deluxe & partie en direct',
+    title: 'Assistant règles IA & soirées repensées',
     summary:
-      'Suivez vos scores et le chrono en temps réel sur chaque téléphone autour de la table, rangez vos boîtes par étagères perso et suivez la valeur de votre collection.',
+      'Importe le livret d’un jeu (PDF ou photos) et pose tes questions à l’écrit, au micro ou avec une photo du plateau en partie en direct. Tu peux aussi proposer un jeu manquant et parcourir les étagères de tes amis.',
   },
   {
     version: '1.1',
-    tag: 'Collection',
-    title: 'Ajout rapide dès l’arrivée',
+    tag: 'Deluxe',
+    title: 'Édition Deluxe, partie en direct & partage famille',
     summary:
-      'Coche en quelques secondes les classiques que tu as déjà ou ceux de l’ami qui t’a invité, avant même ton premier scan.',
+      'Suis tes scores et le chrono en temps réel sur chaque téléphone autour de la table, partage un seul abonnement Deluxe jusqu’à 10 dans ton foyer et range tes boîtes par étagères perso.',
   },
   {
     version: '1.0',
     tag: 'Partage',
     title: 'Collection partagée & soirées avec vote',
     summary:
-      'Réunis tes boîtes avec celles de ton foyer, propose une date et laisse le groupe voter pour le jeu de la soirée.',
+      'Réunis tes boîtes avec celles de ton foyer, coche tes classiques dès l’arrivée, propose une date et laisse le groupe voter pour le jeu de la soirée.',
   },
 ];

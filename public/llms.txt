@@ -6,21 +6,21 @@ Mon Petit Plateau s'adresse aux familles, aux couples et aux groupes d'amis qui 
 
 ## Fonctionnalités gratuites
 
-- Ajout d'un jeu en scannant le code-barres au dos de la boîte, scan en rafale pour toute une étagère, recherche par nom, et sélection rapide des grands classiques à l'inscription.
+- Ajout d'un jeu en scannant le code-barres au dos de la boîte, scan en rafale pour toute une étagère, recherche par nom, sélection rapide des grands classiques à l'inscription, et proposition d'un jeu manquant avec photo de la boîte.
 - Fiche de chaque jeu : nombre de joueurs, durée, complexité, genres et mécaniques (données BoardGameGeek).
 - Collection sans limite de boîtes, coups de cœur, tri, recherche, liste d'envies.
 - « On joue à quoi ? » : suggestions de jeux selon qui est présent, le temps disponible et la difficulté, dans sa collection et dans celles de ses amis, ou tirage au sort.
-- Amis ajoutés par pseudo, lien d'invitation ou QR code ; consultation de leurs collections ; « qui a ce jeu ? » sur chaque fiche.
+- Amis ajoutés par pseudo, lien d'invitation ou QR code ; consultation de leurs collections et de leurs étagères ; « qui a ce jeu ? » sur chaque fiche.
 - Réservation secrète d'un jeu dans la liste d'envies d'un ami, pour offrir sans doublon.
-- Prêts et emprunts avec date de retour, y compris à une personne qui n'a pas l'application.
-- Soirées jeux : date, lieu, présence et vote pour les jeux.
+- Prêts et emprunts avec date de retour, y compris à une personne qui n'a pas l'application et sur les collections partagées.
+- Soirées jeux : date, lieu, notes, présence et vote pour les jeux.
 - Historique des parties (scores, gagnant, durée, photo), bilans mensuels et annuels, face-à-face entre amis.
 - Collection partagée à deux (couple, colocation).
 - Profil ouvert ou privé, blocage et signalement de comptes, suppression du compte depuis l'application, mode sombre.
 
 ## Édition Deluxe (abonnement facultatif)
 
-L'Édition Deluxe n'enlève rien à la version gratuite. Elle ajoute la partie en direct (scores, chrono et tirage partagés en temps réel sur chaque téléphone autour de la table), le partage de l'abonnement avec une collection partagée jusqu'à 10 personnes, des statistiques avancées, des étagères personnalisées, le prix payé et le coût par partie, 6 couleurs exclusives et un badge. Tarifs en France : 2,99 € par mois, 24,99 € par an ou 39,99 € à vie.
+L'Édition Deluxe n'enlève rien à la version gratuite. Elle ajoute l'assistant règles IA en partie en direct (import d'un livret de règles en PDF ou en photos, questions à l'écrit, au micro ou avec une photo du plateau pour trancher un point de règle sans quitter la table — audio effacé aussitôt), la partie en direct (scores, chrono et tirage partagés en temps réel sur chaque téléphone autour de la table), le partage de l'abonnement avec une collection partagée jusqu'à 10 personnes, des statistiques avancées, des étagères personnalisées, le prix payé et le coût par partie, 6 couleurs exclusives et un badge. Tarifs en France : 2,99 € par mois, 24,99 € par an ou 39,99 € à vie.
 
 ## Liens
 

@@ -37,9 +37,16 @@ export function renderFreePerks() {
 }
 
 export function renderDeluxePerks() {
-  return DELUXE_PERKS.map(
-    ({ title, detail }) => `<li><strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span></li>`,
-  ).join('\n');
+  return DELUXE_PERKS.map(({ title, detail, badge, featured, chips }) => {
+    const cls = featured ? ' class="deluxe-perk--featured"' : '';
+    const head = badge
+      ? `<div class="deluxe-perk-head"><strong>${escapeHtml(title)}</strong><span class="deluxe-perk-badge">${escapeHtml(badge)}</span></div>`
+      : `<strong>${escapeHtml(title)}</strong>`;
+    const chipsHtml = chips?.length
+      ? `<div class="deluxe-perk-chips">${chips.map((c) => `<span>${escapeHtml(c)}</span>`).join('')}</div>`
+      : '';
+    return `<li${cls}>${head}<span class="deluxe-perk-detail">${escapeHtml(detail)}</span>${chipsHtml}</li>`;
+  }).join('\n');
 }
 
 export function renderDeluxePlans() {
@@ -90,16 +97,20 @@ export function buildJsonLd() {
     '@type': 'MobileApplication',
     '@id': `${SITE_URL}#app`,
     name: 'Mon Petit Plateau',
+    softwareVersion: '1.2',
     url: SITE_URL,
     description:
-      'Application mobile gratuite pour lister sa collection de jeux de société en scannant les codes-barres, la partager avec ses amis, suivre ses prêts, organiser des soirées jeux et choisir à quoi jouer.',
+      'Application mobile gratuite pour lister sa collection de jeux de société en scannant les codes-barres, la partager avec ses amis, suivre ses prêts, organiser des soirées jeux, choisir à quoi jouer et trancher les points de règles en partie en direct.',
     applicationCategory: 'LifestyleApplication',
     applicationSubCategory: 'Gestion de collection de jeux de société',
     operatingSystem: 'iOS, Android',
     inLanguage: 'fr',
     image: `${SITE_URL}og-image.png`,
     screenshot: FEATURES.filter((f) => f.screenshot).map((f) => `${SITE_URL}${f.screenshot.replace(/^\//, '')}`),
-    featureList: FEATURES.map((f) => `${f.name.replace(/ /g, ' ')} : ${f.description.replace(/ /g, ' ')}`),
+    featureList: [
+      ...FEATURES.map((f) => `${f.name.replace(/ /g, ' ')} : ${f.description.replace(/ /g, ' ')}`),
+      'Assistant règles IA (Édition Deluxe) : importe un livret de règles (PDF ou photos) et pose tes questions à l’écrit, au micro ou avec une photo du plateau en partie en direct.',
+    ],
     installUrl: [PLAY_URL, APP_STORE_URL],
     sameAs: [PLAY_URL, APP_STORE_URL],
     publisher: { '@id': `${SITE_URL}#organisation` },

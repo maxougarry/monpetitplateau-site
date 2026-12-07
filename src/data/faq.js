@@ -15,11 +15,15 @@ export const FAQ = [
   },
   {
     q: 'Comment ajouter mes jeux de société dans l’application ?',
-    a: 'Il suffit de scanner le code-barres au dos de la boîte avec l’appareil photo du téléphone : le jeu rejoint ta collection avec son nombre de joueurs, sa durée et sa complexité. Pour ranger toute une étagère, le mode « Plusieurs jeux » enchaîne les scans. Sans code-barres, tu cherches le jeu par son nom, et à l’inscription tu peux cocher d’un coup les classiques que tu possèdes déjà.',
+    a: 'Il suffit de scanner le code-barres au dos de la boîte avec l’appareil photo du téléphone : le jeu rejoint ta collection avec son nombre de joueurs, sa durée et sa complexité. Pour ranger toute une étagère, le mode « Plusieurs jeux » enchaîne les scans. Sans code-barres, tu cherches le jeu par son nom, à l’inscription tu peux cocher d’un coup les classiques que tu possèdes déjà, et si un jeu manque au catalogue tu peux le proposer avec une photo de la boîte.',
   },
   {
     q: 'Mon Petit Plateau est-il gratuit ?',
-    a: 'Oui : le scan, la collection sans limite de boîtes, les amis, les prêts, les soirées jeux et l’historique des parties sont gratuits, pour toujours et sans publicité. L’Édition Deluxe, en option (2,99 € par mois, 24,99 € par an ou 39,99 € à vie), ajoute la partie en direct, des statistiques avancées, des étagères perso et des couleurs exclusives.',
+    a: 'Oui : le scan, la collection sans limite de boîtes, les amis, les prêts, les soirées jeux et l’historique des parties sont gratuits, pour toujours et sans publicité. L’Édition Deluxe, en option (2,99 € par mois, 24,99 € par an ou 39,99 € à vie), ajoute l’assistant règles IA, la partie en direct, le partage familial jusqu’à 10, des statistiques avancées, des étagères perso et des couleurs exclusives.',
+  },
+  {
+    q: 'Comment fonctionne l’assistant règles IA pendant une partie ?',
+    a: 'Avec l’Édition Deluxe, tu importes le livret de règles d’un jeu (en PDF ou en photo) puis tu poses tes questions à l’écrit, à voix haute ou avec une photo du plateau directement dans une partie en direct. L’assistant répond en s’appuyant sur le livret pour trancher un point de règle sans quitter la table, et l’audio est effacé aussitôt après la réponse.',
   },
   {
     q: 'Comment choisir à quoi jouer ce soir ?',
