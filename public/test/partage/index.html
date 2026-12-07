@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon Petit Plateau (Test) · Collection &amp; Envies partagées</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Découvre une collection de jeux de société et une liste d'envies partagées depuis Mon Petit Plateau.">
+<meta name="theme-color" content="#008099">
+<link rel="icon" href="/icone-512.png">
+<link rel="preload" href="/polices/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 600 800; font-display: swap; src: url('/polices/baloo-2.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/polices/nunito-sans.woff2') format('woff2'); }
+:root {
+  --bg: #FFFFFF; --surface: #F6F7FA; --card: #FFFFFF; --fg: #16171F; --muted: #5B5F6E;
+  --border: #E5E7EF; --accent: #008099; --accent-ink: #006B80; --coral: #D63D47;
+  --display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --body: "Nunito Sans", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161513; --surface: #22201C; --card: #28251F; --fg: #F5F3EF; --muted: #ACA396; --border: #36322B; --accent-ink: #6CD4E8; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; background: var(--bg); color: var(--fg); font: 400 16px/1.5 var(--body); display: flex; flex-direction: column; }
+[hidden] { display: none !important; }
+.hero { background: var(--accent); color: #FFFFFF; padding: max(20px, env(safe-area-inset-top, 0px)) 20px 26px; border-bottom-left-radius: 28px; border-bottom-right-radius: 28px; }
+.hero-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand-row { display: flex; align-items: center; gap: 14px; }
+.brand-logo { width: 48px; height: 48px; border-radius: 14px; background: #FFFFFF; padding: 4px; }
+.hero h1 { margin: 0; font: 800 clamp(24px, 5vw, 32px)/1.12 var(--display); }
+.hero-sub { margin: 4px 0 0; font-size: 15px; opacity: 0.92; font-weight: 600; }
+.hero-cta { display: inline-flex; background: #FFFFFF; color: var(--accent); text-decoration: none; font: 700 15px/1 var(--display); padding: 11px 18px; border-radius: 999px; }
+main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+.tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px; margin-bottom: 16px; }
+.tab { border: 0; background: transparent; color: var(--muted); font: 700 15px/1 var(--body); padding: 10px 18px; border-radius: 999px; cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: #FFFFFF; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+.search { flex: 1 1 220px; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--fg); font: 400 15px/1.2 var(--body); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--border); background: var(--surface); color: var(--fg); font: 600 13px/1 var(--body); padding: 8px 13px; border-radius: 999px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+.sort-select { border: 1px solid var(--border); background: var(--surface); color: var(--fg); font: 600 13px/1 var(--body); padding: 9px 12px; border-radius: 999px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; text-align: left; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.thumb-wrap { position: relative; width: 100%; aspect-ratio: 1 / 1; background: var(--surface); overflow: hidden; display: grid; place-items: center; }
+.thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb-placeholder { font: 800 32px/1 var(--display); color: var(--muted); opacity: 0.4; }
+.badge-fav { position: absolute; top: 8px; right: 8px; background: var(--coral); color: #FFFFFF; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; }
+.badge-ext { position: absolute; bottom: 8px; left: 8px; background: rgba(22, 23, 31, 0.78); color: #FFFFFF; font: 700 11px/1 var(--body); padding: 4px 8px; border-radius: 999px; }
+.card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+.card-title { margin: 0; font: 700 15px/1.25 var(--body); }
+.card-meta { font-size: 12.5px; color: var(--muted); }
+.card-note { margin-top: auto; font-size: 12.5px; color: var(--accent-ink); font-weight: 600; }
+.state { text-align: center; padding: 56px 20px; max-width: 440px; margin: 0 auto; }
+.state h2 { margin: 0 0 8px; font: 800 24px/1.15 var(--display); }
+.state p { margin: 0; color: var(--muted); }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.modal { width: 100%; max-width: 460px; max-height: 88svh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.modal-top { display: flex; gap: 14px; align-items: flex-start; }
+.modal-img { width: 96px; height: 96px; border-radius: 16px; object-fit: cover; background: var(--surface); }
+.modal-title { margin: 0; font: 800 22px/1.15 var(--display); }
+.modal-year { color: var(--muted); font-size: 14px; }
+.modal-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 11px; font: 600 13px/1.2 var(--body); }
+.modal-note { background: var(--surface); border-left: 3px solid var(--accent); padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.modal-summary { margin: 0; font-size: 15px; line-height: 1.55; }
+.modal-close { align-self: flex-end; border: 0; background: var(--accent); color: #FFFFFF; font: 700 15px/1 var(--display); padding: 10px 20px; border-radius: 999px; cursor: pointer; }
+footer { border-top: 1px solid var(--border); background: var(--surface); padding: 24px 16px; text-align: center; }
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.store { display: inline-flex; padding: 10px 18px; border-radius: 999px; background: var(--card); border: 1px solid var(--border); color: var(--fg); text-decoration: none; font: 700 15px/1.1 var(--display); }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="brand-row">
+      <img class="brand-logo" src="/icone-512.png" alt="Mon Petit Plateau" width="48" height="48">
+      <div>
+        <h1 id="hero-title">Mon Petit Plateau (Test)</h1>
+        <p class="hero-sub" id="hero-sub">Chargement du partage…</p>
+      </div>
+    </div>
+    <a class="hero-cta" href="/">Découvrir l'app</a>
+  </div>
+</header>
+<main>
+  <div id="state-loading" class="state"><h2>Chargement en cours…</h2><p>On récupère les jeux partagés.</p></div>
+  <div id="state-error" class="state" hidden><h2 id="error-title">Lien introuvable</h2><p id="error-desc">Ce lien n'est plus actif.</p></div>
+  <section id="content" hidden>
+    <div class="tabs" id="tabs" role="tablist" hidden>
+      <button class="tab" id="tab-collection" role="tab" aria-selected="true" type="button">Collection</button>
+      <button class="tab" id="tab-wishlist" role="tab" aria-selected="false" type="button">Liste d'envies</button>
+    </div>
+    <div class="controls">
+      <input class="search" id="search" type="search" placeholder="Chercher un jeu…" aria-label="Chercher un jeu">
+      <div class="chips" role="group" aria-label="Nombre de joueurs">
+        <button class="chip" data-players="all" aria-pressed="true" type="button">Tous</button>
+        <button class="chip" data-players="2" aria-pressed="false" type="button">2 j.</button>
+        <button class="chip" data-players="3-4" aria-pressed="false" type="button">3–4 j.</button>
+        <button class="chip" data-players="5+" aria-pressed="false" type="button">5+ j.</button>
+      </div>
+      <select class="sort-select" id="sort" aria-label="Trier les jeux">
+        <option value="recent">Récents</option>
+        <option value="alpha">A → Z</option>
+        <option value="time">Durée</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div id="state-empty" class="state" hidden><h2>Aucun jeu ici</h2><p id="empty-desc"></p></div>
+  </section>
+</main>
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-top">
+      <img class="modal-img" id="modal-img" alt="" hidden>
+      <div><h2 class="modal-title" id="modal-title"></h2><div class="modal-year" id="modal-year"></div></div>
+    </div>
+    <div class="modal-pills" id="modal-pills"></div>
+    <div class="modal-note" id="modal-note" hidden></div>
+    <p class="modal-summary" id="modal-summary" hidden></p>
+    <button class="modal-close" id="modal-close" type="button">Fermer</button>
+  </div>
+</div>
+<footer>
+  <p style="margin:0;font:700 17px/1.2 var(--display)">Mon Petit Plateau — Environnement de test</p>
+  <div class="stores">
+    <a class="store" href="https://play.google.com/store/apps/details?id=com.monpetitplateau.app">Google Play</a>
+    <a class="store" href="https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752">App Store</a>
+  </div>
+</footer>
+<script>
+(function () {
+  var API_URL = 'https://pafuxflmzdabvudazrkp.supabase.co/functions/v1/public-share';
+  var PAWN_COLORS = { canard: '#008099', terracotta: '#BC5732', mousse: '#5F7E32', prune: '#B15684', indigo: '#4355B9', sable: '#A6722E', ardoise: '#4E5D73', cerise: '#B83358', foret: '#2B6E4F', amethyste: '#6A4FE0' };
+  var params = new URLSearchParams(location.search);
+  var token = (params.get('t') || params.get('token') || '').trim();
+  var requestedView = (params.get('vue') || '').toLowerCase();
+  var els = {
+    heroTitle: document.getElementById('hero-title'), heroSub: document.getElementById('hero-sub'),
+    loading: document.getElementById('state-loading'), error: document.getElementById('state-error'),
+    errorTitle: document.getElementById('error-title'), errorDesc: document.getElementById('error-desc'),
+    content: document.getElementById('content'), tabs: document.getElementById('tabs'),
+    tabCol: document.getElementById('tab-collection'), tabWish: document.getElementById('tab-wishlist'),
+    search: document.getElementById('search'), sort: document.getElementById('sort'),
+    grid: document.getElementById('grid'), empty: document.getElementById('state-empty'),
+    emptyDesc: document.getElementById('empty-desc'), modalBackdrop: document.getElementById('modal-backdrop'),
+    modalImg: document.getElementById('modal-img'), modalTitle: document.getElementById('modal-title'),
+    modalYear: document.getElementById('modal-year'), modalPills: document.getElementById('modal-pills'),
+    modalNote: document.getElementById('modal-note'), modalSummary: document.getElementById('modal-summary'),
+    modalClose: document.getElementById('modal-close')
+  };
+  var state = { data: null, activeTab: 'collection', query: '', players: 'all', sort: 'recent' };
+  function showError(t, d) { els.loading.hidden = true; els.content.hidden = true; els.errorTitle.textContent = t; els.errorDesc.textContent = d; els.heroSub.textContent = 'Partage indisponible'; els.error.hidden = false; }
+  function fp(g) { return (!g.min_players && !g.max_players) ? '' : (g.min_players === g.max_players ? g.min_players + ' j.' : (g.min_players || g.max_players) + '–' + (g.max_players || g.min_players) + ' j.'); }
+  function ft(g) { return g.playing_time ? g.playing_time + ' min' : ''; }
+  function mp(g, f) { if (f === 'all') return true; var min = g.min_players || 1, max = g.max_players || min; return f === '2' ? (min <= 2 && max >= 2) : f === '3-4' ? (min <= 4 && max >= 3) : max >= 5; }
+  function openModal(g) {
+    els.modalTitle.textContent = g.name || 'Jeu'; els.modalYear.textContent = g.year_published ? String(g.year_published) : '';
+    var src = g.image_url || g.thumbnail_url || '';
+    if (src) { els.modalImg.src = src; els.modalImg.alt = g.name || ''; els.modalImg.hidden = false; } else { els.modalImg.hidden = true; }
+    els.modalPills.textContent = '';
+    [fp(g) && '👥 ' + fp(g), ft(g) && '⏱ ' + ft(g), g.weight && '⚖️ ' + Number(g.weight).toFixed(1) + '/5', g.is_favorite && '❤️ Coup de cœur'].filter(Boolean).forEach(function (l) {
+      var s = document.createElement('span'); s.className = 'pill'; s.textContent = l; els.modalPills.appendChild(s);
+    });
+    if (g.note) { els.modalNote.textContent = '« ' + g.note + ' »'; els.modalNote.hidden = false; } else { els.modalNote.hidden = true; }
+    if (g.summary_fr) { els.modalSummary.textContent = g.summary_fr; els.modalSummary.hidden = false; } else { els.modalSummary.hidden = true; }
+    els.modalBackdrop.hidden = false;
+  }
+  function renderGrid() {
+    var src = state.activeTab === 'wishlist' ? state.data.wishlist : state.data.collection;
+    var q = state.query.trim().toLowerCase();
+    var items = (src || []).filter(function (g) { return (!q || String(g.name || '').toLowerCase().indexOf(q) !== -1) && mp(g, state.players); });
+    items.sort(function (a, b) {
+      if (state.sort === 'alpha') return String(a.name || '').localeCompare(String(b.name || ''), 'fr');
+      if (state.sort === 'time') return (a.playing_time || 9999) - (b.playing_time || 9999);
+      return String(b.added_at || '').localeCompare(String(a.added_at || ''));
+    });
+    els.grid.textContent = '';
+    if (!items.length) { els.emptyDesc.textContent = 'Aucun jeu à afficher.'; els.empty.hidden = false; return; }
+    els.empty.hidden = true;
+    items.forEach(function (g) {
+      var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'card'; btn.addEventListener('click', function () { openModal(g); });
+      var tw = document.createElement('div'); tw.className = 'thumb-wrap';
+      if (g.thumbnail_url || g.image_url) { var i = document.createElement('img'); i.className = 'thumb'; i.loading = 'lazy'; i.src = g.thumbnail_url || g.image_url; i.alt = g.name || ''; tw.appendChild(i); }
+      else { var p = document.createElement('span'); p.className = 'thumb-placeholder'; p.textContent = (g.name || '?').slice(0, 1).toUpperCase(); tw.appendChild(p); }
+      if (g.is_favorite) { var f = document.createElement('span'); f.className = 'badge-fav'; f.textContent = '♥'; tw.appendChild(f); }
+      var b = document.createElement('div'); b.className = 'card-body';
+      var t = document.createElement('h3'); t.className = 'card-title'; t.textContent = g.name || 'Jeu'; b.appendChild(t);
+      var m = [fp(g), ft(g)].filter(Boolean).join(' · ');
+      if (m) { var md = document.createElement('div'); md.className = 'card-meta'; md.textContent = m; b.appendChild(md); }
+      if (g.note) { var nd = document.createElement('div'); nd.className = 'card-note'; nd.textContent = g.note; b.appendChild(nd); }
+      btn.appendChild(tw); btn.appendChild(b); els.grid.appendChild(btn);
+    });
+  }
+  function setTab(t) { state.activeTab = t; els.tabCol.setAttribute('aria-selected', String(t === 'collection')); els.tabWish.setAttribute('aria-selected', String(t === 'wishlist')); renderGrid(); }
+  els.tabCol.addEventListener('click', function () { setTab('collection'); });
+  els.tabWish.addEventListener('click', function () { setTab('wishlist'); });
+  els.search.addEventListener('input', function (e) { state.query = e.target.value; renderGrid(); });
+  els.sort.addEventListener('change', function (e) { state.sort = e.target.value; renderGrid(); });
+  document.querySelectorAll('.chip').forEach(function (c) { c.addEventListener('click', function () { state.players = c.getAttribute('data-players') || 'all'; document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', String(x === c)); }); renderGrid(); }); });
+  els.modalClose.addEventListener('click', function () { els.modalBackdrop.hidden = true; });
+  els.modalBackdrop.addEventListener('click', function (e) { if (e.target === els.modalBackdrop) els.modalBackdrop.hidden = true; });
+  if (!/^[0-9a-f-]{36}$/i.test(token)) { showError('Lien incomplet', 'Jeton manquant ou invalide.'); return; }
+  fetch(API_URL + '?token=' + encodeURIComponent(token))
+    .then(function (r) { if (r.status === 404) { showError('Partage désactivé', 'Ce lien n\'est plus actif.'); return null; } if (!r.ok) throw new Error(); return r.json(); })
+    .then(function (d) {
+      if (!d) return; state.data = d;
+      var name = (d.owner && d.owner.username) || 'un joueur';
+      var pawn = (d.owner && d.owner.pawn_color && PAWN_COLORS[d.owner.pawn_color]) || '#008099';
+      document.documentElement.style.setProperty('--accent', pawn);
+      els.heroTitle.textContent = 'Les jeux de ' + name;
+      var cc = (d.collection || []).length, wc = (d.wishlist || []).length;
+      els.heroSub.textContent = [d.share_collection && (cc + ' jeux'), d.share_wishlist && (wc + ' envies')].filter(Boolean).join(' · ');
+      if (d.share_collection && d.share_wishlist) { els.tabCol.textContent = 'Collection (' + cc + ')'; els.tabWish.textContent = 'Envies (' + wc + ')'; els.tabs.hidden = false; state.activeTab = requestedView === 'envies' ? 'wishlist' : 'collection'; }
+      else state.activeTab = d.share_wishlist ? 'wishlist' : 'collection';
+      els.loading.hidden = true; els.content.hidden = false; setTab(state.activeTab);
+    })
+    .catch(function () { showError('Erreur réseau', 'Impossible de charger le partage.'); });
+})();
+</script>
+</body>
+</html>
