@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon Petit Plateau · Télécharger l’app</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Scanne tes jeux de société, partage ta collection et enregistre tes parties. Gratuit, sans pub, sur iPhone et Android.">
+<meta name="theme-color" content="#FBF7F0">
+<meta name="apple-itunes-app" content="app-id=6832738752">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Mon Petit Plateau">
+<meta property="og:title" content="Mon Petit Plateau · Ta ludothèque dans la poche">
+<meta property="og:description" content="Scanne tes jeux, partage ta collection, enregistre tes parties. Gratuit et sans pub.">
+<meta property="og:image" content="https://monpetitplateau.app/og-image.png">
+<link rel="icon" href="/icone-512.png">
+<link rel="apple-touch-icon" href="/icone-512.png">
+<link rel="preload" href="/polices/baloo-2.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/polices/nunito-sans.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: 'Baloo 2'; font-style: normal; font-weight: 600 800; font-display: swap; src: url('/polices/baloo-2.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/polices/nunito-sans.woff2') format('woff2'); }
+:root {
+  --bg: #FBF7F0; --surface: #FFFFFF; --fg: #23245C; --muted: #5C5968; --board: #EEF0F6;
+  --violet: #6A4FE0; --violet-ink: #6A4FE0; --violet-edge: #4A379C;
+  --display: "Baloo 2", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif;
+  --body: "Nunito Sans", "Avenir Next", "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1B1916; --surface: #25221D; --fg: #F5F3EF; --muted: #ACA396; --board: #322E27;
+    --violet-ink: #A897FF; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100svh; display: grid; place-items: center;
+  background: var(--bg); color: var(--fg); font: 400 17px/1.5 var(--body);
+}
+.top-bar {
+  position: fixed; top: 0; left: 0; right: 0; height: 6px;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+}
+main {
+  width: 100%; max-width: 420px; padding: 44px 20px 48px; text-align: center;
+  display: grid; gap: 18px; justify-items: center;
+}
+h1, p { margin: 0; }
+.logo { width: 120px; height: 120px; filter: drop-shadow(0 10px 18px rgba(35, 36, 92, .16)); }
+h1 { font: 800 clamp(32px, 9vw, 40px)/1.04 var(--display); letter-spacing: -0.015em; }
+.tagline { font: 700 19px/1.25 var(--display); color: var(--violet-ink); margin-top: 6px; }
+.lede { font-size: 16.5px; color: var(--muted); max-width: 320px; text-wrap: balance; }
+.stores { width: 100%; display: grid; gap: 12px; margin-top: 6px; }
+.store-btn {
+  display: flex; align-items: center; justify-content: center; gap: 11px;
+  width: 100%; padding: 15px 22px; border-radius: 999px; text-decoration: none;
+  font: 700 19px/1.1 var(--display); transition: transform .12s, box-shadow .12s;
+}
+.store-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.store-btn--primary {
+  background: var(--violet); color: #FFFFFF; box-shadow: 0 4px 0 var(--violet-edge);
+}
+.store-btn--primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--violet-edge); }
+.store-btn--secondary {
+  background: var(--surface); color: var(--fg); border: 1.5px solid var(--board);
+}
+.trust { font-size: 14px; font-weight: 700; color: var(--fg); margin-top: 4px; }
+.local { font-size: 13.5px; color: var(--muted); margin-top: -10px; }
+.more {
+  margin-top: 8px; font: 700 15px/1.2 var(--body); color: var(--violet-ink);
+  text-decoration: none; padding: 6px 12px; border-radius: 999px;
+}
+.more:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--violet-ink); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="top-bar" aria-hidden="true">
+  <div style="background:#FF5A5F"></div>
+  <div style="background:#FFC94A"></div>
+  <div style="background:#2FC0A6"></div>
+  <div style="background:#3B6BDB"></div>
+</div>
+<main>
+  <img class="logo" src="/marque.svg" alt="" width="120" height="120">
+  <div>
+    <h1>Mon Petit Plateau</h1>
+    <p class="tagline">Ta ludothèque dans la poche.</p>
+  </div>
+  <p class="lede">Scanne tes jeux, partage ta collection et enregistre tes parties entre amis.</p>
+
+  <!--
+    Liens de suivi des cartes papier :
+    - Google Play : referrer UTM visible dans Play Console → Statistiques → Acquisition.
+    - App Store : ajouter ?pt=<jeton_fournisseur>&ct=carte (App Store Connect → Analytics → Sources)
+      dès que le jeton est récupéré.
+  -->
+  <div class="stores" id="stores">
+    <a
+      id="btn-ios"
+      class="store-btn store-btn--primary"
+      href="https://apps.apple.com/fr/app/mon-petit-plateau/id6832738752"
+    >
+      <svg viewBox="0 0 384 512" aria-hidden="true"><path fill="currentColor" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>
+      <span>Télécharger sur l’App Store</span>
+    </a>
+    <a
+      id="btn-android"
+      class="store-btn store-btn--primary"
+      href="https://play.google.com/store/apps/details?id=com.monpetitplateau.app&amp;referrer=utm_source%3Dcarte%26utm_medium%3Dprint%26utm_campaign%3Dboutiques"
+    >
+      <svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="M325.3 234.3L104.6 13l280.8 161.2-60.1 60.1zM47 0C34 6.8 25.3 19.2 25.3 35.3v441.3c0 16.1 8.7 28.5 21.7 35.3l256.6-256L47 0zm425.2 225.6l-58.9-34.1-65.7 64.5 65.7 64.5 60.1-34.1c18-14.3 18-46.5-1.2-60.8zM104.6 499l280.8-161.2-60.1-60.1L104.6 499z"/></svg>
+      <span>Télécharger sur Google Play</span>
+    </a>
+  </div>
+
+  <p class="trust">Gratuit · Sans publicité · Sans revente de données</p>
+  <p class="local">Créé par un indépendant passionné de jeux de société</p>
+
+  <a class="more" href="/">Découvrir l’app en détail →</a>
+</main>
+<script>
+  (function () {
+    var ua = navigator.userAgent || '';
+    var wrap = document.getElementById('stores');
+    var ios = document.getElementById('btn-ios');
+    var android = document.getElementById('btn-android');
+    if (/Android/i.test(ua)) {
+      wrap.insertBefore(android, ios);
+      ios.className = 'store-btn store-btn--secondary';
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      android.className = 'store-btn store-btn--secondary';
+    }
+  })();
+</script>
+</body>
+</html>
