@@ -31,6 +31,14 @@ L'Édition Deluxe n'enlève rien à la version gratuite. Elle ajoute l'assistant
 - [Conditions d'utilisation](https://monpetitplateau.app/conditions/)
 - [Supprimer son compte](https://monpetitplateau.app/suppression-de-compte/)
 
+## Guides
+
+- [Gérer sa collection de jeux de société avec une application](https://monpetitplateau.app/application-collection-jeux-de-societe/)
+- [Ce soir, on joue à quoi ? Choisir le bon jeu de société](https://monpetitplateau.app/quel-jeu-de-societe-choisir/) : nombre de joueurs, durée, complexité, ambiance
+- [Organiser une soirée jeux de société réussie](https://monpetitplateau.app/organiser-une-soiree-jeux/)
+- [Prêter ses jeux de société sans les perdre](https://monpetitplateau.app/preter-ses-jeux-de-societe/)
+- [Espace presse](https://monpetitplateau.app/presse/) : présentations, fiche d'identité, visuels
+
 ## Contact
 
 contact@monpetitplateau.app — Mon Petit Plateau n'est affilié à aucun éditeur de jeux.
