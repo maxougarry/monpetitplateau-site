@@ -27,6 +27,7 @@ export default {
   <li><strong>La recherche par nom</strong>, pour les jeux sans code-barres, les vieilles éditions ou les boîtes rangées trop haut.</li>
   <li><strong>Les classiques à cocher</strong> dès l’inscription : les jeux les plus répandus s’ajoutent d’un geste, avant même le premier scan.</li>
 </ol>
+<p>Si un jeu reste introuvable, on peut le proposer avec une photo de sa boîte pour qu’il rejoigne le catalogue.</p>
 
 <h2>Ce que contient la fiche de chaque jeu</h2>
 <p>Chaque jeu ajouté arrive avec les informations utiles pour décider à quoi jouer :</p>
@@ -37,6 +38,7 @@ export default {
     <tr><td>Durée</td><td>Distinguer le jeu d’apéro de la partie de l’après-midi</td></tr>
     <tr><td>Complexité</td><td>Éviter de sortir un jeu expert devant des débutants</td></tr>
     <tr><td>Genres et mécaniques</td><td>Coopératif, placement d’ouvriers, ambiance, déduction…</td></tr>
+    <tr><td>Livret de règles</td><td>Photos ou PDF ajoutés par les joueurs, toujours sous la main</td></tr>
   </tbody>
 </table>
 <p>Les informations des jeux viennent de BoardGameGeek, la grande base de données mondiale des jeux de société.</p>
