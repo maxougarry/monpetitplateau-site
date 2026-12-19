@@ -19,11 +19,11 @@ export const FAQ = [
   },
   {
     q: 'Mon Petit Plateau est-il gratuit ?',
-    a: 'Oui : le scan, la collection sans limite de boîtes, les amis, les prêts, les soirées jeux et l’historique des parties sont gratuits, pour toujours et sans publicité. L’Édition Deluxe, en option (2,99 € par mois, 24,99 € par an ou 39,99 € à vie), ajoute l’assistant règles IA, la partie en direct, le partage familial jusqu’à 10, des statistiques avancées, des étagères perso et des couleurs exclusives.',
+    a: 'Oui : le scan, la collection sans limite de boîtes, les amis, les prêts, les soirées jeux et l’historique des parties sont gratuits, pour toujours et sans publicité. L’Édition Deluxe, en option (2,99 € par mois, 24,99 € par an avec 14 jours d’essai gratuit, ou 39,99 € à vie), ajoute l’arbitre de règles, la partie en direct, les ludothèques partagées (asso, club, entreprise), le partage familial jusqu’à 10, des statistiques avancées, des étagères perso et des couleurs exclusives.',
   },
   {
-    q: 'Comment fonctionne l’assistant règles IA pendant une partie ?',
-    a: 'Avec l’Édition Deluxe, tu importes le livret de règles d’un jeu (en PDF ou en photo) puis tu poses tes questions à l’écrit, à voix haute ou avec une photo du plateau directement dans une partie en direct. L’assistant répond en s’appuyant sur le livret pour trancher un point de règle sans quitter la table, et l’audio est effacé aussitôt après la réponse.',
+    q: 'Comment fonctionne l’arbitre de règles pendant une partie ?',
+    a: 'Avec l’Édition Deluxe, tu importes le livret de règles d’un jeu (en PDF ou en photo) puis tu poses tes questions à l’écrit, à voix haute ou avec une photo du plateau directement dans une partie en direct. L’arbitre répond en s’appuyant sur le livret et en citant la page pour trancher sans quitter la table, et l’audio est effacé aussitôt après la réponse.',
   },
   {
     q: 'Comment choisir à quoi jouer ce soir ?',

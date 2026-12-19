@@ -53,6 +53,7 @@ export function renderDeluxePerks() {
 export function renderDeluxePlans() {
   return DELUXE_PLANS.map(
     (plan) => `<div class="offer-pill${plan.featured ? ' offer-pill--featured' : ''}">
+  ${plan.trialBadge ? `<span class="offer-trial">${escapeHtml(plan.trialBadge)}</span>` : ''}
   <span class="offer-label">${escapeHtml(plan.label)}</span>
   <strong class="offer-price">${escapeHtml(plan.price)}</strong>
   <span class="offer-unit">${escapeHtml(plan.unit)}</span>
@@ -110,7 +111,8 @@ export function buildJsonLd() {
     screenshot: FEATURES.filter((f) => f.screenshot).map((f) => `${SITE_URL}${f.screenshot.replace(/^\//, '')}`),
     featureList: [
       ...FEATURES.map((f) => `${f.name.replace(/ /g, ' ')} : ${f.description.replace(/ /g, ' ')}`),
-      'Assistant règles IA (Édition Deluxe) : importe un livret de règles (PDF ou photos) et pose tes questions à l’écrit, au micro ou avec une photo du plateau en partie en direct.',
+      'Arbitre de règles (Édition Deluxe) : importe un livret de règles (PDF ou photos) et pose tes questions à l’écrit, au micro ou avec une photo du plateau en partie en direct.',
+      'Ludothèques partagées (Édition Deluxe) : crée l’espace de ton association, club ou entreprise avec inventaire et prêts entre membres.',
     ],
     installUrl: [PLAY_URL, APP_STORE_URL],
     sameAs: [PLAY_URL, APP_STORE_URL],

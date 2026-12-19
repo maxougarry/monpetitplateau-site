@@ -18,17 +18,17 @@ export const FREE_PERKS = [
   'Scan de code-barres en rafale, ajout rapide dès l’arrivée & proposition de jeu manquant',
   'Collection illimitée, coups de cœur et liste d’envies secrète',
   'Partage entre amis, « On joue à quoi ? » et soirées avec vote',
-  'Suivi des prêts, historique des parties, face-à-face et mode sombre',
-  'Collection partagée à 2 (en couple ou en coloc)',
+  'Suivi des prêts, historique des parties, livrets de règles et mode sombre',
+  'Collection partagée à 2 (couple ou coloc) + 1 partie en direct offerte pour essayer',
 ];
 
 export const DELUXE_PERKS = [
   {
-    title: 'Assistant règles IA',
+    title: 'Arbitre de règles',
     badge: 'Nouveau',
     featured: true,
     detail:
-      'Un doute en pleine partie ? Importe le livret de règles (PDF ou photos) et pose ta question à l’écrit, au micro ou avec une photo du plateau : l’app tranche sans quitter la table.',
+      'Un doute en pleine partie ? Importe le livret de règles (PDF ou photos) et pose ta question à l’écrit, au micro ou avec une photo du plateau : l’arbitre tranche en citant la page du livret.',
     chips: ['Au micro', 'Photo du plateau', 'Livret PDF / photos'],
   },
   {
@@ -36,20 +36,21 @@ export const DELUXE_PERKS = [
     detail: 'Scores, chrono et tirage partagés en temps réel autour de la table, même avec des invités sans l’app.',
   },
   {
-    title: 'Partagé en famille (jusqu’à 10)',
-    detail: 'Un seul abonnement débloque toute l’Édition Deluxe (assistant IA, parties en direct, couleurs, stats, étagères…) pour toute ta collection partagée.',
+    title: 'Ludothèques partagées',
+    badge: 'Nouveau',
+    detail: 'Crée l’espace de ton association, club ou entreprise : inventaire partagé, prêts entre membres et invitation par QR.',
   },
   {
-    title: 'Stats avancées',
-    detail: 'Séries de semaines, jours de jeu favoris et bilan année contre année.',
+    title: 'Partagé en famille (jusqu’à 10)',
+    detail: 'Un seul abonnement débloque toute l’Édition Deluxe (arbitre de règles, parties en direct, couleurs, stats, étagères…) pour toute ta collection partagée.',
+  },
+  {
+    title: 'Stats avancées & valeur',
+    detail: 'Séries de semaines, jours favoris, bilan année contre année, valeur de ta ludothèque et coût par partie.',
   },
   {
     title: 'Étagères perso',
     detail: 'Classe tes boîtes comme chez toi (« Apéro », « Enfants », « À vendre »…) dès le scan.',
-  },
-  {
-    title: 'Valeur & coût par partie',
-    detail: 'Note le prix payé (visible uniquement par toi) et suis la valeur de ta ludothèque et ton coût par partie.',
   },
   {
     title: '6 couleurs exclusives & badge Deluxe',
@@ -72,6 +73,7 @@ export const DELUXE_PLANS = [
     price: '24,99 €',
     unit: '/ an',
     note: 'Soit 2,08 €/mois · −30 %',
+    trialBadge: '14 jours offerts',
     featured: true,
   },
   {
@@ -92,9 +94,9 @@ export const APP_UPDATES = [
   {
     version: '1.2',
     tag: 'Nouveau',
-    title: 'Assistant règles IA & soirées repensées',
+    title: 'Arbitre de règles, ludothèques & 14 jours d’essai',
     summary:
-      'Importe le livret d’un jeu (PDF ou photos) et pose tes questions à l’écrit, au micro ou avec une photo du plateau en partie en direct. Tu peux aussi proposer un jeu manquant et parcourir les étagères de tes amis.',
+      'Importe le livret d’un jeu (PDF ou photos) et demande à l’arbitre à l’écrit, au micro ou avec une photo du plateau en partie en direct. Crée aussi la ludothèque de ton club ou asso, et essaie l’Édition Deluxe gratuitement pendant 14 jours.',
   },
   {
     version: '1.1',
